@@ -1,0 +1,855 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VIBE · Kampüs</title>
+<style>
+:root {
+  color-scheme: light;
+  --ink: #1D1E23;
+  --mint: #6EE7B7;
+  --pale-mint: #AEEDD0;
+  --text: #F4F3F1;
+  --bar: #25262D;
+  --orange: #FF571B;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--ink); color: var(--text); font: 400 15px/1.5 system-ui, sans-serif; }
+#vibe-preview { padding: clamp(0px, 4vw, 40px) 12px; }
+.vibe-app { max-width: 720px; margin: auto; border: 1px solid var(--ink); border-radius: 24px; overflow: hidden; background: var(--pale-mint); }
+h1, h2, h3, p { margin: 0; }
+h1 { font-size: clamp(30px, 6vw, 48px); line-height: 1.06; letter-spacing: -.045em; }
+h2 { font-size: 18px; letter-spacing: -.02em; }
+h3 { font-size: 16px; line-height: 1.3; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; min-height: 44px; }
+:focus-visible { outline: 3px solid var(--orange); outline-offset: 3px; }
+header, .vibe-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+header, nav, .vibe-hero, .vibe-card, .vibe-secondary, .vibe-account { color: var(--ink); }
+header { padding: 12px clamp(14px, 4vw, 28px); border-bottom: 1px solid var(--ink); }
+.vibe-brand { display: inline-flex; align-items: center; gap: 9px; background: none; border: 0; padding: 0; font-size: 27px; font-weight: 850; letter-spacing: -.045em; }
+.vibe-brand svg { flex: none; }
+.vibe-account, .vibe-secondary, .vibe-action {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px; border-radius: 11px; padding: 8px 13px;
+  border: 1px solid var(--ink); background: var(--pale-mint); font-size: 14px; font-weight: 650;
+}
+.vibe-action { background: var(--orange); color: var(--ink); border-color: transparent; }
+.vibe-action:hover { background: var(--pale-mint); outline: 1px solid var(--ink); }
+.vibe-app button[data-action][data-join] { background: var(--orange); color: var(--ink); border-color: transparent; }
+.vibe-app button[data-action][data-join]:hover { background: var(--pale-mint); }
+.vibe-account:hover, .vibe-secondary:hover { background: var(--pale-mint); color: var(--ink); }
+.vibe-icon { width: 18px; height: 18px; flex: none; }
+.vibe-cat-icon { width: 14px; height: 14px; flex: none; vertical-align: -2px; }
+main { background: var(--ink); padding: clamp(14px, 4vw, 28px); display: grid; align-content: start; gap: 12px; overflow-wrap: anywhere; }
+main > .vibe-row { margin-top: 7px; }
+main > .vibe-row .vibe-secondary { border-color: transparent; color: var(--ink); }
+.vibe-hero { border-radius: 18px; background: var(--mint); padding: clamp(20px, 5vw, 38px); display: grid; gap: 10px; justify-items: start; }
+.vibe-hero .vibe-action { margin-top: 5px; background: var(--orange); color: var(--ink); }
+.vibe-hero .vibe-action:hover { background: var(--pale-mint); outline: 1px solid var(--ink); }
+.vibe-kicker { color: var(--ink); font-size: 13px; font-weight: 750; }
+.vibe-hero p { color: var(--ink); }
+.vibe-card { background: var(--pale-mint); display: grid; gap: 6px; border: 1px solid var(--ink); border-radius: 14px; padding: 14px 16px; }
+.vibe-card > div:empty, main > div:empty { display: none; }
+.vibe-meta { font-size: 13px; color: inherit; }
+.vibe-cat-badge { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; }
+.vibe-desc { font-size: 14px; line-height: 1.45; margin-top: 2px; }
+.vibe-tag { background: var(--mint); color: var(--ink); padding: 3px 8px; border-radius: 7px; font-size: 12px; font-weight: 650; }
+.vibe-tag-urgent {
+  background: rgba(255, 255, 255, 0.45);
+  color: var(--ink);
+  padding: 3px 8px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 750;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid rgba(29, 30, 35, 0.25);
+}
+.vibe-tag-urgent::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  background-color: var(--orange);
+  border-radius: 50%;
+}
+.vibe-tag-muted { background: rgba(29,30,35,.12); color: var(--ink); padding: 2px 7px; border-radius: 6px; font-size: 11px; font-weight: 650; }
+.vibe-meter { display: block; width: 100%; height: 7px; margin-top: 4px; border: 0; border-radius: 9px; appearance: none; background: var(--ink); }
+.vibe-meter::-webkit-progress-bar { background: var(--ink); border-radius: 9px; }
+.vibe-meter::-webkit-progress-value { background: #FF571B; border-radius: 9px; }
+.vibe-meter::-moz-progress-bar { background: #FF571B; border-radius: 9px; }
+
+/* Form Kapatma (Çarpı) Butonu */
+.vibe-close-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  min-height: 34px;
+  padding: 0;
+  border-radius: 9px;
+  border: 1px solid rgba(29, 30, 35, 0.25);
+  background: rgba(29, 30, 35, 0.08);
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 700;
+}
+.vibe-close-btn:hover {
+  background: var(--orange);
+  border-color: transparent;
+}
+
+/* Form Yan Yana Tarih/Saat Düzeni */
+.vibe-form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+@media (max-width: 420px) {
+  .vibe-form-grid { grid-template-columns: 1fr; }
+}
+
+/* Filtre ve Büyüteç Çubuğu */
+.vibe-filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.vibe-filter-scroll {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+.vibe-filter-scroll::-webkit-scrollbar { display: none; }
+.vibe-filter-scroll button {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  min-height: 36px;
+  font-size: 13px;
+  border-radius: 9px;
+}
+.vibe-icon-btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  min-height: 38px;
+  padding: 0;
+  border-radius: 10px;
+  border: 1px solid rgba(174,237,208,.38);
+  background: var(--bar);
+  color: var(--text);
+}
+.vibe-icon-btn.active {
+  background: var(--orange);
+  color: var(--ink);
+  border-color: transparent;
+}
+
+/* Katılımcı Listesi */
+.vibe-link-btn {
+  background: none;
+  border: 0;
+  padding: 0;
+  min-height: auto;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: underline;
+  color: var(--ink);
+}
+.vibe-participants {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: rgba(29, 30, 35, 0.08);
+  font-size: 12.5px;
+}
+.vibe-participant-chip {
+  background: rgba(255, 255, 255, 0.45);
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-weight: 600;
+}
+
+nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; border-top: 1px solid var(--ink); padding: 8px; }
+nav button { display: grid; justify-items: center; align-content: center; gap: 3px; min-width: 0; padding: 4px 0; background: transparent; border: 0; border-radius: 10px; font-size: 12px; color: var(--ink); }
+nav button:hover, nav button[aria-current="page"] { background: var(--pale-mint); color: var(--ink); }
+nav button[aria-current="page"] { background: var(--orange); color: var(--ink); font-weight: 750; }
+form, label { display: grid; gap: 7px; }
+input, select, textarea { background: var(--pale-mint); border: 1px solid var(--ink); border-radius: 9px; min-height: 44px; padding: 8px 11px; width: 100%; font-size: 16px; color: var(--ink); }
+textarea { min-height: 84px; resize: vertical; }
+.vibe-message { border-inline-start: 4px solid var(--orange); background: var(--pale-mint); color: var(--ink); padding: 8px 10px; border-radius: 9px; }
+header, nav { background: var(--bar); color: var(--text); }
+nav button { color: var(--text); }
+.vibe-brand span { background: linear-gradient(105deg, #FF571B, #AD82E5 38%, #79C7D2 64%, #6EE7B7); background-clip: text; color: transparent; }
+body {
+  min-height: 100vh;
+  background: radial-gradient(ellipse at 80% 5%, rgba(110,231,183,.12), transparent 52%), var(--ink);
+}
+.vibe-app {
+  background: radial-gradient(ellipse at 10% 16%, rgba(110,231,183,.12), transparent 60%), var(--ink);
+  border-color: rgba(174,237,208,.14);
+  box-shadow: 0 16px 52px rgba(0,0,0,.22);
+}
+main { background: transparent; }
+header { background: linear-gradient(to bottom, var(--bar), transparent); border-bottom-color: transparent; }
+nav { background: linear-gradient(to top, var(--bar), transparent); border-top-color: transparent; }
+.vibe-hero, .vibe-card {
+  border: 1px solid rgba(174,237,208,.38);
+  box-shadow: 0 0 20px rgba(110,231,183,.08), 0 4px 14px rgba(0,0,0,.14);
+}
+.vibe-hero { background: linear-gradient(112deg, var(--pale-mint), var(--mint) 68%, #65BEA2); }
+.vibe-card { background: linear-gradient(120deg, var(--pale-mint) 12%, #9CDDC3 76%, #8ACDB4); }
+.vibe-app .vibe-action:hover, .vibe-app .vibe-hero .vibe-action:hover,
+.vibe-app button[data-action][data-join]:hover { background: #FF713D; outline: none; }
+@media (prefers-reduced-motion: no-preference) {
+  button { transition: background-color 180ms ease, color 180ms ease, box-shadow 180ms ease, transform 140ms ease; }
+  button:active { transform: scale(.98); }
+  @media (hover: hover) {
+    .vibe-action:hover, .vibe-secondary:hover, .vibe-account:hover, .vibe-icon-btn:hover, .vibe-close-btn:hover { transform: translateY(-1px); box-shadow: 0 3px 8px rgba(0,0,0,.16); }
+  }
+}
+@media (max-width: 480px) {
+  #vibe-preview { padding: 0; }
+  .vibe-app { border: 0; border-radius: 0; }
+}
+</style>
+</head>
+<body>
+<div id="vibe-preview" >
+  <div class="vibe-app" lang="tr">
+    <header>
+      <button class="vibe-brand" data-page="home" aria-label="VIBE ana ekran"><svg viewBox="0 0 48 48" width="38" height="38" aria-hidden="true"><defs><linearGradient id="vibe-gradient" x2="1" y2=".45" gradientUnits="objectBoundingBox"><stop stop-color="#FF571B"/><stop offset=".38" stop-color="#AD82E5"/><stop offset=".64" stop-color="#79C7D2"/><stop offset="1" stop-color="#6EE7B7"/></linearGradient></defs><rect width="48" height="48" rx="14" fill="url(#vibe-gradient)"/><path d="m12 16 11 17 8-10" fill="none" stroke="#1D1E23" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="35" cy="15" r="4" fill="#1D1E23"/></svg><span>VIBE</span></button>
+      <button class="vibe-account" data-page="account"><svg class="vibe-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg> <span id="vibe-account-name">Misafir</span></button>
+    </header>
+    <main id="vibe-screen"></main>
+    <nav aria-label="VIBE menüsü">
+      <button data-page="home"><svg class="vibe-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>Keşfet</button>
+      <button data-page="plans"><svg class="vibe-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2m1-15a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 5v1"/></svg>Planlar</button>
+      <button data-page="pulse"><svg class="vibe-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>Nabız</button>
+      <button data-page="lost-found"><svg class="vibe-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h18l-2 12H5L3 8Zm5 0V6a4 4 0 0 1 8 0v2m-7 5h6"/></svg>Kayıp Eşya</button>
+    </nav>
+  </div>
+</div>
+
+<script>
+(() => {
+  const root = document.getElementById('vibe-preview');
+  const screen = root.querySelector('#vibe-screen');
+  const account = root.querySelector('#vibe-account-name');
+
+  const categoryIcons = {
+    Spor: `<svg class="vibe-cat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a14.5 14.5 0 0 0 0 18M3 12a14.5 14.5 0 0 0 18 0"/></svg>`,
+    Ders: `<svg class="vibe-cat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18h16v2a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-2Z"/><path d="M5 13h14v5H5v-5Z"/><path d="M4 8h16v5H4V8Z"/></svg>`,
+    Sosyal: `<svg class="vibe-cat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V8Z"/><path d="M6 2v2m4-2v2m4-2v2"/></svg>`
+  };
+
+  const futureDateStr = (daysAhead) => {
+    const d = new Date();
+    d.setDate(d.getDate() + daysAhead);
+    return d.toISOString().split('T')[0];
+  };
+
+  const formatPlanDateTime = (dateStr, timeStr) => {
+    if (!dateStr || !timeStr) return '';
+    const todayStr = futureDateStr(0);
+    const tomorrowStr = futureDateStr(1);
+    const formattedTime = timeStr.replace(':', '.');
+    if (dateStr === todayStr) return `Bugün · ${formattedTime}`;
+    if (dateStr === tomorrowStr) return `Yarın · ${formattedTime}`;
+    const [y, m, d] = dateStr.split('-').map(Number);
+    const months = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+    return `${d} ${months[m - 1]} · ${formattedTime}`;
+  };
+
+  const isPlanExpired = (item) => {
+    if (!item.date || !item.time) return false;
+    const eventTime = new Date(`${item.date}T${item.time}:00`);
+    if (isNaN(eventTime.getTime())) return false;
+    const expireGraceMs = 60 * 60 * 1000;
+    return Date.now() > (eventTime.getTime() + expireGraceMs);
+  };
+  
+  const defaultPlans = [
+    { 
+      title: 'Bahçede voleybol', category: 'Spor', 
+      date: futureDateStr(25), time: '16:00', place: 'Kampüs Spor Sahası',
+      description: 'Top ve file bizde, eğlencesine oynuyoruz. Seviye fark etmez.',
+      creator: 'Emirhan K.', participants: ['Emirhan K.', 'Zeynep A.', 'Mert T.', 'Selin Y.', 'Burak D.'],
+      count: 5, minimum: 6 
+    },
+    { 
+      title: 'Akşama okey', category: 'Sosyal', 
+      date: futureDateStr(26), time: '21:00', place: 'Kampüs Karşısı Kafe',
+      description: '4. ve 3. aranıyor, çaylar ortadan. Gelmek isteyen katılsın.',
+      creator: 'Deniz Yılmaz', participants: ['Deniz Yılmaz', 'Berkay T.'],
+      count: 2, minimum: 4,
+      joined: true, owner: true
+    },
+    { 
+      title: 'Acil halı saha kalecisi aranıyor', category: 'Spor', 
+      date: futureDateStr(27), time: '21:30', place: 'Merkez Halı Saha',
+      description: 'Son dakika kalecimiz gelemiyor. Eldiven mevcut, saha ücreti bizden.',
+      creator: 'Kaan B.', participants: [],
+      count: 0, minimum: 1 
+    },
+    { 
+      title: 'Vize öncesi algoritma çalışması', category: 'Ders', 
+      date: futureDateStr(28), time: '14:00', place: 'Merkez Kütüphane 2. Kat',
+      description: 'Veri yapıları ve sıralama algoritmaları üzerinden soru çözeceğiz.',
+      creator: 'Elif S.', participants: ['Elif S.', 'Caner M.', 'Ece Ö.', 'Arda K.'],
+      count: 4, minimum: 4 
+    },
+    { 
+      title: 'Akyaka sabah kahvesi', category: 'Sosyal', 
+      date: futureDateStr(30), time: '10:00', place: 'Kampüs Ana Giriş',
+      description: 'Sabah otobüsüyle geçip sahilde kahve içeceğiz.',
+      creator: 'Melis G.', participants: ['Melis G.', 'Ceren K.'],
+      count: 2, minimum: 5 
+    }
+  ];
+
+  const savedPlans = JSON.parse(localStorage.getItem('vibe_plans_v6') || 'null');
+  const savePlans = () => localStorage.setItem('vibe_plans_v6', JSON.stringify(state.plans));
+
+  const pruneExpiredPlans = () => {
+    const active = state.plans.filter(item => !isPlanExpired(item));
+    if (active.length !== state.plans.length) {
+      state.plans = active;
+      savePlans();
+    }
+  };
+
+  const state = {
+    page: 'home', member: false, admin: false,
+    permissions: { event: false },
+    businessId: null, editing: null, editingPlan: null,
+    planFilter: 'Tümü',
+    planSearchOpen: false,
+    planSearch: '',
+    openParticipants: {},
+    plans: savedPlans || defaultPlans,
+    pulse: [
+      { place: 'Merkez Kütüphane', note: '2. kat sakin', age: '5 dk önce', votes: 3 },
+      { place: 'Yemekhane', note: 'Sıra yaklaşık 20 dakika', age: '8 dk önce', votes: 2 }
+    ],
+    lostItems: [
+      { kind: 'lost', title: 'Mavi matara', location: 'Spor salonu', detail: 'Pazartesi akşamı tribün yanında kalmış olabilir.' },
+      { kind: 'found', title: 'Siyah şemsiye', location: 'Merkez Kütüphane', detail: 'Danışmaya teslim edildi.' }
+    ],
+    eventJoined: false, clubEvents: [], businessOffers: [{ businessId: 1, title: 'Öğrenci kartına %20 kahve indirimi', detail: 'Cuma gününe kadar · Kampüs şubesi' }]
+  };
+  pruneExpiredPlans();
+
+  const demo = { name: 'Deniz Yılmaz', identity: '00000000000', email: 'ogrenci@universite.example' };
+  const demoAdmin = { name: 'Uygulama sahibi', identity: '00000000001', password: 'VibeDemo!26' };
+  const businesses = [
+    { id: 1, name: 'Kampüs Kafe', email: 'kafe@kampus.example', password: 'KafeDemo!26', location: 'Kampüs girişi', approved: true }
+  ];
+  const business = () => businesses.find(item => item.id === state.businessId);
+  const isStudent = () => state.member && !state.admin && !business();
+  const canPublish = type => type === 'offer' ? Boolean(business()?.approved) : isStudent() && state.permissions.event;
+  const escape = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+  const businessActions = new Set(['logout', 'open-offer', 'edit-offer']);
+  const action = (label, name, index = 0, secondary = false) =>
+    state.member && (!business() || businessActions.has(name)) ? `<button type="button" class="${secondary ? 'vibe-secondary' : 'vibe-action'}" data-action="${name}" data-index="${index}"${label.endsWith('katıl') ? ' data-join' : ''}>${label}</button>` : '';
+  const card = content => `<article class="vibe-card">${content}</article>`;
+  const event = () => card(`<p class="vibe-meta">Fotoğrafçılık Kulübü · Bugün 16.30</p><h3>Kampüste fotoğraf yürüyüşü</h3>
+    <p class="vibe-meta">Buluşma noktası · Ana giriş</p><div>${action(state.eventJoined ? 'Katılmaktan vazgeç' : 'Etkinliğe katıl', 'event', 0, true)}</div>`);
+
+  const plan = (item, index, isPlansScreen = false) => {
+    const remaining = item.minimum - item.count;
+    const confirmed = remaining <= 0;
+    const isLastOne = isPlansScreen && remaining === 1;
+
+    const status = confirmed 
+      ? 'Kesinleşti' 
+      : isLastOne 
+        ? 'Son 1 kişi' 
+        : `${remaining} kişi daha gerekiyor`;
+    const tagClass = isLastOne ? 'vibe-tag-urgent' : 'vibe-tag';
+
+    const updatedTag = item.updated ? `<span class="vibe-tag-muted">Güncellendi</span>` : '';
+    const creatorName = item.creator || 'Kampüs Öğrencisi';
+    const dtText = formatPlanDateTime(item.date, item.time);
+    const locationText = dtText && item.place ? `${dtText} · ${escape(item.place)}` : escape(item.place || '');
+    const catName = item.category || 'Genel';
+    const catIcon = categoryIcons[catName] || '';
+    
+    const ownerControls = item.owner && isStudent() 
+      ? `${action('Düzenle', 'edit-plan', index, true)}${action('Sil', 'delete-plan', index, true)}` 
+      : '';
+    const joinBtn = confirmed && !item.joined 
+      ? '<span class="vibe-meta"><strong>Kontenjan doldu</strong></span>' 
+      : action(item.joined ? 'Plandan ayrıl' : 'Plana katıl', 'plan', index, Boolean(item.joined));
+    const descHtml = item.description ? `<p class="vibe-desc">${escape(item.description)}</p>` : '';
+
+    const list = item.participants || [];
+    const isListOpen = Boolean(state.openParticipants[index]);
+    const toggleListBtn = list.length > 0 
+      ? `<button type="button" class="vibe-link-btn" data-toggle-participants="${index}">${isListOpen ? 'Katılımcıları gizle' : 'Katılımcıları gör'}</button>` 
+      : '';
+    const participantsPanel = isListOpen && list.length > 0
+      ? `<div class="vibe-participants">${list.map(name => `<span class="vibe-participant-chip">${escape(name)}</span>`).join('')}</div>`
+      : '';
+
+    return card(`
+      <div class="vibe-row">
+        <div class="vibe-row" style="gap:6px;">
+          <h3>${escape(item.title)}</h3>
+          ${updatedTag}
+        </div>
+        <span class="${tagClass}">${status}</span>
+      </div>
+      <p class="vibe-meta"><span class="vibe-cat-badge">${catIcon}#${escape(catName)}</span> · ${locationText}</p>
+      <p class="vibe-meta">Oluşturan: <strong>${escape(creatorName)}</strong></p>
+      ${descHtml}
+      <progress class="vibe-meter" max="${item.minimum}" value="${item.count}" aria-label="Katılımcı sayısı"></progress>
+      <div class="vibe-row">
+        <div class="vibe-row" style="gap:8px;">
+          <span class="vibe-meta">${item.count} / ${item.minimum} kişi</span>
+          ${toggleListBtn}
+        </div>
+        <div class="vibe-row" style="gap:6px;">${ownerControls}${joinBtn}</div>
+      </div>
+      ${participantsPanel}
+    `);
+  };
+
+  function planForm() {
+    const item = state.editingPlan !== null ? state.plans[state.editingPlan] : null;
+    const cat = item?.category || 'Spor';
+    const minDate = futureDateStr(0);
+    return form('plan',
+      `<div class="vibe-row">
+        <p class="vibe-meta"><strong>${item ? 'Planı düzenle' : 'Yeni plan oluştur'}</strong></p>
+        <button type="button" class="vibe-close-btn" data-close-form aria-label="Formu kapat">✕</button>
+      </div>`
+      + `<label>Kategori<select name="category" required>
+          <option value="Spor"${cat === 'Spor' ? ' selected' : ''}>Spor</option>
+          <option value="Ders"${cat === 'Ders' ? ' selected' : ''}>Ders</option>
+          <option value="Sosyal"${cat === 'Sosyal' ? ' selected' : ''}>Sosyal</option>
+          <option value="Diğer"${cat === 'Diğer' ? ' selected' : ''}>Diğer</option>
+        </select></label>`
+      + field('Plan adı', 'title', `maxlength="60" value="${escape(item?.title || '')}"`)
+      + `<div class="vibe-form-grid">
+          ${field('Etkinlik tarihi', 'date', `type="date" min="${minDate}" value="${escape(item?.date || minDate)}"`)}
+          ${field('Etkinlik saati', 'time', `type="time" value="${escape(item?.time || '')}"`)}
+        </div>`
+      + field('Etkinliğin yapılacağı yer', 'place', `maxlength="60" value="${escape(item?.place || '')}"`)
+      + field('Kaç kişi gerekiyor?', 'minimum', `type="number" min="1" max="100" value="${item?.minimum || ''}"`)
+      + `<label>Detaylı açıklama<textarea name="description" maxlength="250">${escape(item?.description || '')}</textarea></label>`,
+      item ? 'Değişiklikleri kaydet' : 'Planı paylaş'
+    );
+  }
+
+  const pulse = (item, index) => card(`<div class="vibe-row"><h3>${escape(item.place)}</h3><span class="vibe-meta">${item.age}</span></div>
+    <p>${escape(item.note)}</p><div class="vibe-row"><span class="vibe-meta">${item.votes} doğrulama</span>${action(item.voted ? 'Doğrulamayı geri al' : 'Ben de gördüm', 'vote', index, true)}</div>`);
+  const lostItem = item => card(`<div class="vibe-row"><h3>${escape(item.title)}</h3><span class="vibe-tag">${item.kind === 'lost' ? 'Kayıp' : 'Bulundu'}</span></div>
+    <p class="vibe-meta">${escape(item.location)}</p><p>${escape(item.detail)}</p>`);
+  const field = (label, name, attributes = '') => `<label>${label}<input name="${name}" required ${attributes}></label>`;
+  const form = (type, fields, label) => card(`<form data-form="${type}">${fields}<div><button class="vibe-action" type="submit">${label}</button></div></form>`);
+  const identityField = profile => field('T.C. kimlik numarası','identity',
+    'type="password" inputmode="numeric" pattern="[0-9]{11}" maxlength="11" autocomplete="off" value="' + profile.identity + '"');
+  const studentLogin = () => form('login', identityField(demo)
+    + field('Okul e-postası','email', 'type="email" autocomplete="off" value="' + demo.email + '"'), 'Öğrenci olarak giriş yap');
+  const adminLogin = () => form('login', identityField(demoAdmin)
+    + field('Yönetici parolası','password','type="password" autocomplete="off"')
+    + `<p class="vibe-meta">Demo parolası <strong>${demoAdmin.password}</strong></p>`, 'Yönetici olarak giriş yap');
+  const offerCard = (item, index) => {
+    const publisher = businesses.find(b => b.id === item.businessId);
+    const controls = isStudent() ? action(item.saved ? 'Kaydı kaldır' : 'Kampanyayı kaydet', 'business-offer', index, true)
+      : canPublish('offer') && publisher === business() ? action('Kampanyayı düzenle', 'edit-offer', index, true) : '';
+    return card(`<p class="vibe-meta">${escape(publisher.name)} · İşletme hesabı</p><h3>${escape(item.title)}</h3>
+      <p>${escape(item.detail)}</p><div>${controls}</div>`);
+  };
+  function campaignForm() {
+    const item = state.businessOffers[state.editing];
+    return form('offer', `<p>${escape(business().name)} adına</p>`
+      + field('Kampanya başlığı','title', `maxlength="60" value="${escape(item?.title || '')}"`)
+      + field('Koşullar ve son tarih','detail', `maxlength="140" value="${escape(item?.detail || '')}"`),
+      item ? 'Değişiklikleri kaydet' : 'Kampanyayı paylaş');
+  }
+  const pageButton = (page, label) => `<button class="vibe-secondary" data-page="${page}">${label}</button>`;
+  const pages = {
+    home: () => `<div class="vibe-hero"><span class="vibe-kicker">Kampüs Nabzı</span><h1>Şu an kampüste</h1>
+      <p>${escape(state.pulse[0].place)} · ${escape(state.pulse[0].note)}</p>
+      <button class="vibe-action" data-page="pulse">Nabzı gör →</button></div>
+      <div class="vibe-row"><h2>Yeterli Kişi Olursa</h2><button class="vibe-secondary" data-page="plans">Tüm planlar</button></div>
+      ${state.plans.length ? plan(state.plans[0], 0, false) : '<p class="vibe-meta">Henüz aktif plan yok.</p>'}<div class="vibe-row"><h2>Etkinlikler</h2><button class="vibe-secondary" data-page="events">Tüm etkinlikler</button></div>
+      ${event()}<div class="vibe-row"><h2>Kampanyalar</h2><button class="vibe-secondary" data-page="offers">Tüm kampanyalar</button></div>${offerCard(state.businessOffers[0], 0)}`,
+    events: () => `<h1>Kulüp Etkinlikleri</h1><div>${canPublish('event') ? action('Kulüp duyurusu oluştur', 'open-event', 0, true) : ''}</div>
+      ${canPublish('event') && state.form === 'event' ? form('event', '<p class="vibe-meta">Fotoğrafçılık Kulübü adına</p>' + field('Etkinlik adı','title','maxlength="60"') + field('Gün, saat ve yer','detail','maxlength="80"'), 'Duyuruyu paylaş') : ''}
+      ${state.clubEvents.map((item, index) => card(`<p class="vibe-meta">Fotoğrafçılık Kulübü</p><h3>${escape(item.title)}</h3><p class="vibe-meta">${escape(item.detail)}</p>
+        <div>${action(item.joined ? 'Katılmaktan vazgeç' : 'Etkinliğe katıl', 'club-event', index, true)}</div>`)).join('')}${event()}`,
+    offers: () => `<h1>Kampanyalar</h1><div>${canPublish('offer') ? action('Kampanya oluştur', 'open-offer') : business() ? 'Yayın için uygulama sahibinin onayı bekleniyor.' : !state.member ? pageButton('business-login', 'İşletme girişi') : ''}</div>
+      ${canPublish('offer') && state.form === 'offer' ? campaignForm() : ''}
+      ${state.businessOffers.map(offerCard).join('')}`,
+    plans: () => {
+      const categories = ['Tümü', 'Spor', 'Ders', 'Sosyal', 'Diğer'];
+      if (isStudent()) categories.push('Katıldıklarım');
+
+      const filterButtons = categories.map(cat => {
+        const icon = categoryIcons[cat] || '';
+        return `<button type="button" class="${state.planFilter === cat ? 'vibe-action' : 'vibe-secondary'}" data-filter="${cat}">${icon}${cat}</button>`;
+      }).join('');
+
+      const query = state.planSearch.trim().toLowerCase();
+      const filteredPlans = state.plans
+        .map((item, originalIndex) => ({ item, originalIndex }))
+        .filter(({ item }) => {
+          const matchesCat = state.planFilter === 'Tümü' 
+            ? true 
+            : state.planFilter === 'Katıldıklarım' 
+              ? Boolean(item.joined || item.owner) 
+              : item.category === state.planFilter;
+          const dtLabel = formatPlanDateTime(item.date, item.time).toLowerCase();
+          const matchesSearch = !query || 
+            item.title.toLowerCase().includes(query) || 
+            (item.place && item.place.toLowerCase().includes(query)) ||
+            dtLabel.includes(query) ||
+            (item.description && item.description.toLowerCase().includes(query));
+          return matchesCat && matchesSearch;
+        });
+
+      const searchIcon = `<svg class="vibe-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>`;
+
+      return `<h1>Yeterli Kişi Olursa</h1><p>Hedef katılımcı sayısına ulaşıldığında plan kesinleşir.</p>
+        <div class="vibe-filter-bar">
+          <div class="vibe-filter-scroll">${filterButtons}</div>
+          <button type="button" class="vibe-icon-btn ${state.planSearchOpen ? 'active' : ''}" data-toggle-search aria-label="Plan ara">${searchIcon}</button>
+        </div>
+        ${state.planSearchOpen ? `<input type="search" id="vibe-plan-search" placeholder="Plan, yer veya açıklama ara..." value="${escape(state.planSearch)}" aria-label="Plan ara">` : ''}
+        <div>${action('Plan oluştur', 'open-plan')}</div>
+        ${state.form === 'plan' ? planForm() : ''}
+        ${filteredPlans.length ? filteredPlans.map(({ item, originalIndex }) => plan(item, originalIndex, true)).join('') : '<p class="vibe-meta">Bu filtreye uygun plan bulunamadı.</p>'}`;
+    },
+    pulse: () => `<h1>Kampüs Nabzı</h1><p>Öğrencilerin kampüsten paylaştığı son durumlar.</p><div>${action('Durum paylaş', 'open-pulse')}</div>
+      ${state.form === 'pulse' ? form('pulse', field('Kampüste neresi?','place','maxlength="45"') + field('Şu an durum nasıl?','note','maxlength="120"'), 'Durumu paylaş') : ''}
+      ${state.pulse.map(pulse).join('')}`,
+    'lost-found': () => `<div class="vibe-row"><h1>Kayıp Eşya</h1>${state.form === 'lost-found' || business() ? '' : action('İlan ekle', 'open-lost-found') || '<button class="vibe-secondary" data-page="account">İlan vermek için giriş yap</button>'}</div>
+      ${state.form === 'lost-found' ? form('lost-found',
+        '<label>İlan türü<select name="kind" required><option value="lost">Eşyamı kaybettim</option><option value="found">Eşya buldum</option></select></label>'
+        + field('Eşya adı','title','maxlength="60"')
+        + field('Kaybolduğu veya bulunduğu yer','location','maxlength="80"')
+        + field('Tarih ve kısa açıklama','detail','maxlength="140"'), 'İlanı paylaş') : ''}
+      ${state.lostItems.map(lostItem).join('')}`,
+    account: () => `<h1>${state.member ? 'Hesabım' : 'VIBE’a giriş'}</h1>${state.member
+      ? `<p>${escape(business()?.name || (state.admin ? demoAdmin.name : demo.name))} · ${business() ? 'İşletme hesabı' : state.admin ? 'Sahip hesabı' : 'Öğrenci hesabı'}</p>
+         ${state.admin ? businesses.map((b,i) => card(`<h2>${escape(b.name)}</h2><p>${escape(b.email)} · ${escape(b.location)}</p>
+           <p>${b.approved ? 'Onaylı işletme' : 'Onay bekliyor'}</p><div>${action(b.approved ? 'Yayın onayını kaldır' : 'İşletmeyi onayla','approve-business',i,true)}</div>`)).join('')
+           + card(`<h2>Kulüp etkinlikleri</h2><p>${demo.name} · Fotoğrafçılık Kulübü</p>${action(state.permissions.event ? 'Etkinlik yetkisini kaldır' : 'Etkinlik yetkisi ver','grant-event',0,true)}`)
+           : business() ? card(`<h2>${business().approved ? 'Onaylı işletme' : 'Onay bekleniyor'}</h2><p>${escape(business().email)}</p>${pageButton('offers','Kampanyalara git')}`)
+           : card(`<h2>Etkinlik yayın yetkim</h2><p>${state.permissions.event ? 'Fotoğrafçılık Kulübü' : 'Yetki yok'}</p>`)}
+         <div>${action('Çıkış yap', 'logout', 0, true)}</div>`
+      : `<p>Misafir olarak içeriklere göz atabilirsin. Katılmak ve paylaşmak için öğrenci girişi yap.</p>
+         <p class="vibe-meta">Demo hesabı için örnek bilgileri kullan.</p>
+         ${studentLogin()}
+         <div class="vibe-row"><button class="vibe-secondary" data-page="home">Misafir olarak devam et</button>
+         <button class="vibe-secondary" data-page="admin-login">Uygulama sahibi girişi</button>${pageButton('business-login','İşletme girişi')}</div>`}`,
+    'business-login': () => `<h1>İşletme girişi</h1>${form('business-login',
+      field('İşletme e-postası','email','type="email" autocomplete="username"') + field('Şifre','password','type="password" autocomplete="current-password"'), 'Giriş yap')}
+      <p>Demo: kafe@kampus.example · KafeDemo!26</p>${pageButton('business-apply','İşletme hesabına başvur')}`,
+    'business-apply': () => `<h1>İşletme başvurusu</h1><p>İşletme bilgilerini uygulama sahibi inceler. Bu demoda örnek bilgiler kullan.</p>${form('business-apply',
+      field('İşletme adı','name','maxlength="70"') + field('Şube veya adres','location','maxlength="120"')
+      + field('İşletme e-postası','email','type="email"') + field('Demo şifresi','password','type="password" minlength="8" autocomplete="new-password"'), 'Başvuruyu gönder')}`,
+    'admin-login': () => `<h1>Uygulama sahibi girişi</h1>${adminLogin()}
+      <div><button class="vibe-secondary" data-page="account">Öğrenci girişine dön</button></div>`
+  };
+  let renderedPage;
+  function render(message = '') {
+    pruneExpiredPlans();
+    account.textContent = state.member ? (business()?.name || (state.admin ? demoAdmin.name : demo.name)) : 'Misafir · Giriş yap';
+    root.querySelectorAll('nav button').forEach(button => {
+      if (button.dataset.page === state.page) button.setAttribute('aria-current', 'page');
+      else button.removeAttribute('aria-current');
+    });
+    const wasSearching = document.activeElement?.id === 'vibe-plan-search';
+    const cursorPos = wasSearching ? document.activeElement.selectionStart : null;
+    screen.innerHTML = `<div role="status"${message ? ' class="vibe-message"' : ' hidden'}>${message}</div>${pages[state.page]()}`;
+    if (wasSearching) {
+      const searchInput = screen.querySelector('#vibe-plan-search');
+      if (searchInput) {
+        searchInput.focus();
+        searchInput.setSelectionRange(cursorPos, cursorPos);
+      }
+    }
+    if (renderedPage !== state.page && screen.animate && window.matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+      screen.getAnimations().forEach(animation => animation.cancel());
+      screen.animate([
+        { opacity: 0.4, transform: 'translateY(4px)' },
+        { opacity: 1, transform: 'translateY(0)' }
+      ], { duration: 220, easing: 'ease-out' });
+    }
+    renderedPage = state.page;
+  }
+  function perform(name, index) {
+    if (!state.member || (business() && !businessActions.has(name))) return;
+    if (name === 'approve-business') {
+      if (!state.admin || !businesses[index]) return;
+      businesses[index].approved = !businesses[index].approved;
+      return render('İşletmenin yayın onayı güncellendi.');
+    }
+    if (name === 'edit-offer') {
+      if (!canPublish('offer') || state.businessOffers[index]?.businessId !== state.businessId) return;
+      state.editing = index;
+      state.form = 'offer';
+      state.page = 'offers';
+      render();
+      screen.querySelector('form input').focus();
+      return;
+    }
+    if (name === 'grant-event') {
+      if (!state.admin) return;
+      const type = name.slice(6);
+      state.permissions[type] = !state.permissions[type];
+      return render(state.permissions[type] ? 'Yayın yetkisi verildi.' : 'Yayın yetkisi kaldırıldı.');
+    }
+    if (name.startsWith('open-')) {
+      const type = name.slice(5);
+      if ((type === 'event' || type === 'offer') && !canPublish(type)) return;
+      if (state.form === type && state.editingPlan === null && state.editing === null) {
+        state.form = null;
+        return render();
+      }
+      state.editing = null;
+      state.editingPlan = null;
+      state.form = type;
+      render();
+      screen.querySelector('form input, form select')?.focus();
+      return;
+    }
+    if (name === 'edit-plan') {
+      if (!state.plans[index]?.owner) return;
+      state.editingPlan = index;
+      state.form = 'plan';
+      state.page = 'plans';
+      render();
+      screen.querySelector('form input')?.focus();
+      return;
+    }
+    if (name === 'plan') {
+      const item = state.plans[index];
+      item.joined = !item.joined;
+      item.count += item.joined ? 1 : -1;
+      if (!Array.isArray(item.participants)) item.participants = [];
+      if (item.joined) {
+        if (!item.participants.includes(demo.name)) item.participants.push(demo.name);
+      } else {
+        item.participants = item.participants.filter(p => p !== demo.name);
+      }
+      savePlans();
+      return render(item.joined ? (item.count >= item.minimum ? 'Katıldın. Plan kesinleşti!' : 'Plana katıldın.') : 'Plandan ayrıldın.');
+    }
+    if (name === 'delete-plan') {
+      if (!state.plans[index]?.owner) return;
+      state.plans.splice(index, 1);
+      savePlans();
+      return render('Plan silindi.');
+    }
+    if (name === 'vote') {
+      const item = state.pulse[index];
+      item.voted = !item.voted;
+      item.votes += item.voted ? 1 : -1;
+      return render(item.voted ? 'Durumu doğruladın.' : 'Doğrulama kaldırıldı.');
+    }
+    if (name === 'event') {
+      state.eventJoined = !state.eventJoined;
+      return render(state.eventJoined ? 'Etkinliğe katıldın.' : 'Etkinlik kaydın kaldırıldı.');
+    }
+    if (name === 'club-event') {
+      const item = state.clubEvents[index];
+      item.joined = !item.joined;
+      return render(item.joined ? 'Etkinliğe katıldın.' : 'Etkinlik kaydın kaldırıldı.');
+    }
+    if (name === 'business-offer') {
+      const item = state.businessOffers[index];
+      item.saved = !item.saved;
+      render(item.saved ? 'Kampanya kaydedildi.' : 'Kampanya kaydı kaldırıldı.');
+    }
+  }
+  root.addEventListener('input', event => {
+    if (event.target.id === 'vibe-plan-search') {
+      state.planSearch = event.target.value;
+      render();
+    }
+  });
+  root.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    if (button.hasAttribute('data-close-form')) {
+      state.form = null;
+      state.editingPlan = null;
+      state.editing = null;
+      return render();
+    }
+    if (button.dataset.page) {
+      state.page = button.dataset.page;
+      state.form = null;
+      state.editingPlan = null;
+      return render();
+    }
+    if (button.dataset.filter) {
+      state.planFilter = button.dataset.filter;
+      return render();
+    }
+    if (button.hasAttribute('data-toggle-search')) {
+      state.planSearchOpen = !state.planSearchOpen;
+      if (!state.planSearchOpen) state.planSearch = '';
+      render();
+      if (state.planSearchOpen) screen.querySelector('#vibe-plan-search')?.focus();
+      return;
+    }
+    if (button.dataset.toggleParticipants !== undefined) {
+      const idx = button.dataset.toggleParticipants;
+      state.openParticipants[idx] = !state.openParticipants[idx];
+      return render();
+    }
+    const name = button.dataset.action;
+    if (!name) return;
+    if (name === 'logout' && state.member) {
+      state.member = false;
+      state.admin = false;
+      state.businessId = null;
+      state.editing = null;
+      state.editingPlan = null;
+      if (state.planFilter === 'Katıldıklarım') state.planFilter = 'Tümü';
+      state.page = 'home';
+      state.form = null;
+      return render();
+    }
+    perform(name, Number(button.dataset.index));
+  });
+  root.addEventListener('submit', event => {
+    event.preventDefault();
+    const type = event.target.dataset.form;
+    if (type === 'business-apply' || type === 'business-login') {
+      if (state.member || state.page !== type) return;
+      const fields = new FormData(event.target);
+      const email = fields.get('email').trim().toLowerCase();
+      const password = fields.get('password');
+      let profile = businesses.find(b => b.email === email);
+      if (type === 'business-apply') {
+        if (profile || email === demo.email) return render('Bu e-posta zaten kayıtlı.');
+        const name = fields.get('name').trim(), location = fields.get('location').trim();
+        if (!name || !location || !email || password.length < 8) return render('Başvuru bilgilerini tamamla.');
+        profile = { id: businesses.length + 1, name, location, email, password, approved: false };
+        businesses.push(profile);
+      } else if (!profile || profile.password !== password) {
+        return render('İşletme e-postası veya şifre hatalı.');
+      }
+      state.member = true;
+      state.businessId = profile.id;
+      state.page = profile.approved ? 'offers' : 'account';
+      return render(profile.approved ? 'İşletme oturumu açıldı.' : 'İşletme hesabı onay bekliyor.');
+    }
+    if (type === 'login') {
+      if (state.member || !['account', 'admin-login'].includes(state.page)) return;
+      const admin = state.page === 'admin-login';
+      const profile = admin ? demoAdmin : demo;
+      const credentials = new FormData(event.target);
+      const validCredential = admin
+        ? credentials.get('password') === profile.password
+        : credentials.get('email')?.trim().toLowerCase() === profile.email;
+      if (credentials.get('identity') !== profile.identity || !validCredential) {
+        return render(admin ? 'T.C. kimlik numarası veya demo parolası hatalı.' : 'Demo giriş için formdaki hazır örnek bilgileri kullan.');
+      }
+      state.member = true;
+      state.admin = admin;
+      state.page = admin ? 'account' : 'home';
+      return render(admin ? 'Demo yönetici oturumu açıldı.' : 'Demo öğrenci oturumu açıldı.');
+    }
+    if (!state.member || type !== state.form || (business() && type !== 'offer')) return;
+    if ((type === 'event' || type === 'offer') && !canPublish(type)) return;
+    const data = Object.fromEntries(Array.from(new FormData(event.target), ([key,value]) => [key,value.trim()]));
+    
+    const requiredKeys = Object.keys(data).filter(key => key !== 'description');
+    if (requiredKeys.some(key => !data[key])) {
+      Array.from(event.target.querySelectorAll('input[required]')).find(input => !input.value.trim())?.focus();
+      const status = screen.querySelector('[role="status"]');
+      status.hidden = false;
+      status.className = 'vibe-message';
+      status.textContent = 'Zorunlu alanları doldur.';
+      return;
+    }
+
+    if (type === 'plan') {
+      const minCount = Number(data.minimum);
+      const eventDateTime = new Date(`${data.date}T${data.time}:00`);
+      if (eventDateTime.getTime() < Date.now()) {
+        const status = screen.querySelector('[role="status"]');
+        status.hidden = false;
+        status.className = 'vibe-message';
+        status.textContent = 'Geçmiş bir tarih veya saat seçemezsin.';
+        return;
+      }
+      if (state.editingPlan !== null) {
+        const current = state.plans[state.editingPlan];
+        if (current && current.owner) {
+          Object.assign(current, {
+            category: data.category,
+            title: data.title,
+            date: data.date,
+            time: data.time,
+            place: data.place,
+            minimum: minCount,
+            description: data.description,
+            updated: true
+          });
+          savePlans();
+        }
+        state.editingPlan = null;
+        state.form = null;
+        return render('Plan güncellendi.');
+      }
+      const isSinglePerson = minCount === 1;
+      state.plans.unshift({ 
+        ...data, 
+        minimum: minCount, 
+        count: isSinglePerson ? 0 : 1, 
+        joined: !isSinglePerson, 
+        owner: true,
+        creator: demo.name,
+        participants: isSinglePerson ? [] : [demo.name]
+      });
+      savePlans();
+    }
+    if (type === 'pulse') state.pulse.unshift({ ...data, age: 'Az önce', votes: 0 });
+    if (type === 'lost-found') {
+      if (!['lost', 'found'].includes(data.kind)) return;
+      state.lostItems.unshift(data);
+    }
+    if (type === 'event') state.clubEvents.unshift(data);
+    if (type === 'offer') {
+      const item = { title: data.title, detail: data.detail, businessId: state.businessId };
+      if (state.editing === null) state.businessOffers.unshift(item);
+      else {
+        const current = state.businessOffers[state.editing];
+        if (current?.businessId !== state.businessId) return;
+        Object.assign(current, item);
+      }
+      state.editing = null;
+    }
+    state.form = null;
+    render('Paylaşıldı.');
+  });
+  render();
+})();
+</script>
+
+</body>
+</html>
