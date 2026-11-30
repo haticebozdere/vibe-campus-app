@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VIBE · Kampüs — Modüler Mimari &amp; RBAC Güncelleme Özeti</title>
+  <style>
+    :root {
+      --ink: #1D1E23;
+      --mint: #6EE7B7;
+      --pale-mint: #E8FBF3;
+      --mint-border: #A7E7CE;
+      --orange: #FF571B;
+      --text: #1F242D;
+      --muted: #525B6B;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 28px 20px;
+      background: #F4F6F8;
+      color: var(--text);
+      font: 400 14px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    .sheet {
+      max-width: 820px;
+      margin: auto;
+      background: #FFFFFF;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 12px 32px rgba(29, 30, 35, 0.1);
+      border: 1px solid #E2E8F0;
+    }
+    .banner {
+      background: var(--ink);
+      color: #F4F3F1;
+      padding: 24px 28px 22px;
+      border-bottom: 4px solid var(--orange);
+    }
+    .banner-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .brand {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: var(--mint);
+    }
+    .pill {
+      background: var(--mint);
+      color: var(--ink);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .banner h1 {
+      margin: 0 0 6px;
+      font-size: 24px;
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+    }
+    .banner p {
+      margin: 0;
+      color: #D2D6DF;
+      font-size: 13.5px;
+    }
+    .content { padding: 24px 28px 22px; }
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .metric {
+      background: var(--pale-mint);
+      border: 1px solid var(--mint-border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .metric strong {
+      display: block;
+      font-size: 18px;
+      color: var(--ink);
+      line-height: 1.2;
+    }
+    .metric span {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid #D9E5DF;
+    }
+    thead th {
+      background: #AEEFD5;
+      color: var(--ink);
+      text-align: left;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      border-bottom: 1px solid #96DFC2;
+    }
+    tbody td {
+      padding: 10px 14px;
+      vertical-align: top;
+      border-bottom: 1px solid #E6EEF0;
+      font-size: 13.2px;
+    }
+    tbody tr:nth-child(even) { background: #F8FCFA; }
+    tbody tr:last-child td { border-bottom: 0; }
+    .area {
+      font-weight: 700;
+      color: var(--ink);
+      width: 28%;
+      border-left: 3px solid var(--orange);
+    }
+    .footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 28px 18px;
+      color: var(--muted);
+      font-size: 12px;
+      border-top: 1px solid #EDF2F4;
+    }
+    @media (max-width: 600px) {
+      .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media print {
+      body { background: #FFFFFF; padding: 0; }
+      .sheet { box-shadow: none; border: 0; border-radius: 0; max-width: 100%; }
+      .banner, thead th, .metric, .pill {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      @page { size: A4; margin: 12mm; }
+    }
+  </style>
+</head>
+<body>
+  <article class="sheet">
+    <header class="banner">
+      <div class="banner-top">
+        <span class="brand">VIBE · KAMPÜS</span>
+        <span class="pill">Faz 3 · İterasyon #1</span>
+      </div>
+      <h1>Modüler Mimari, RBAC Yetkilendirme ve Ekip Rehberi Özeti</h1>
+      <p>Vite + Saf Vanilla ES Modules yapısı, merkezi RBAC/Auth katmanı, canlı test hata düzeltmeleri ve ekip/Gemini Web geliştirici kılavuzu.</p>
+    </header>
+
+    <section class="content">
+      <div class="metrics">
+        <div class="metric"><strong>21 / 21</strong><span>Otomatik birim testi geçti</span></div>
+        <div class="metric"><strong>4 Rol · 14 İzin</strong><span>Merkezi RBAC politikası</span></div>
+        <div class="metric"><strong>0 Paket</strong><span>Sıfır runtime bağımlılığı</span></div>
+        <div class="metric"><strong>178 ms</strong><span>Vite üretim derleme süresi</span></div>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Alan / Modül</th>
+            <th>Yapılan Güncelleme ve Kazanım</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="area">Favicon &amp; Konsol Temizliği</td>
+            <td><code>frontend/public/favicon.svg</code> oluşturuldu ve <code>index.html</code> içine bağlandı; <code>/favicon.ico</code> 404 konsol hatası giderildi.</td>
+          </tr>
+          <tr>
+            <td class="area">Görünür Form Hataları</td>
+            <td>Plan oluşturma/düzenleme ve tüm formlarda geçmiş saat, <code>minimum &lt; count</code> veya eksik alan hataları hem üst <code>role="status"</code> hem form içi <code>role="alert"</code> kutusunda görünür, ekrana kaydırılır ve hatalı alana odaklanır.</td>
+          </tr>
+          <tr>
+            <td class="area">Merkezi RBAC &amp; İzinler</td>
+            <td><code>src/core/auth/rbac.js</code> içinde 4 rol, 3 hesap durumu ve 14 granüler izin tanımlandı; tüm servisler ve görünümler tek <code>can(actor, permission, resource)</code> fonksiyonuna bağlandı.</td>
+          </tr>
+          <tr>
+            <td class="area">Kanonik Oturum &amp; <code>creatorId</code></td>
+            <td><code>vibe_session_v1</code> kanonik <code>AuthUser</code> DTO'suna taşındı (parola ve T.C. kimlik kesin dışlandı). Plan sahipliği <code>creatorId</code> alanına geçirildi; eski <code>vibe_plans_v5</code> kayıtları kayıpsız yükseltildi.</td>
+          </tr>
+          <tr>
+            <td class="area">LAN/HTTP &amp; Sprint 3 Uyumu</td>
+            <td>LAN/HTTP ortamında <code>crypto.subtle</code> tanımsızsa güvenli demo yedeği devreye girer. <code>apiAdapter.stub.js</code> tüm REST + SSO + Admin endpoint sözleşmeleriyle tamamlandı.</td>
+          </tr>
+          <tr>
+            <td class="area">Ekip &amp; Gemini Web Rehberi</td>
+            <td><code>docs/VIBE-TEAM-AI-GUIDE.md</code> oluşturuldu: kurulum, altın kurallar, tam fonksiyon sözlüğü, RBAC matrisi, PostgreSQL/REST DTO eşleşmesi, geliştirme reçetesi ve hazır Gemini Web promptu içerir.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <footer class="footer">
+      <span>VIBE · Kampüs Frontend Mimari Notu</span>
+      <span>Tarih: 30.11.2026 · Sayfa 1 / 1</span>
+    </footer>
+  </article>
+</body>
+</html>
