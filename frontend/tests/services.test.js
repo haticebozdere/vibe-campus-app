@@ -261,4 +261,8 @@ test('pulseService and lostFoundService validate inputs and enforce RBAC', async
     detail: 'Masada bulundu.'
   }, STUDENT_ACTOR);
   assert.equal(item.creatorId, DEMO_STUDENT.id);
+  const otherStudent = { ...STUDENT_ACTOR, id: 'another-student' };
+  await assert.rejects(() => lostFoundService.remove(item.id, otherStudent), /silme yetkin yok/);
+  await lostFoundService.remove(item.id, STUDENT_ACTOR);
+  assert.equal((await lostFoundService.list()).some((entry) => entry.id === item.id), false);
 });

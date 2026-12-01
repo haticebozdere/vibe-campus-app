@@ -15,6 +15,7 @@ export function createStore(initial = {}) {
     plans: [],
     pulse: [],
     lostItems: [],
+    lostFoundFilter: 'all',
     events: [],
     offers: [],
     businesses: [],

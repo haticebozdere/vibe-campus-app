@@ -158,6 +158,13 @@ async function bootstrap() {
       return;
     }
 
+    if (button.dataset.lostFoundFilter) {
+      store.patch({ lostFoundFilter: button.dataset.lostFoundFilter });
+      router.render(store.getState());
+      screen.querySelector('[data-lost-found-filter][aria-pressed="true"]')?.focus();
+      return;
+    }
+
     if (button.dataset.filter) {
       store.patch({ planFilter: button.dataset.filter });
       router.render(store.getState());
@@ -262,6 +269,12 @@ async function bootstrap() {
         return;
       }
 
+      if (actionName === 'delete-lost-found') {
+        await services.lostFound.remove(targetId, state.actor);
+        await refreshAndRender('İlan silindi.');
+        return;
+      }
+
       if (actionName === 'vote') {
         const res = await services.pulse.toggleVote(targetId, state.actor);
         await refreshAndRender(res.message);
@@ -363,6 +376,7 @@ async function bootstrap() {
       if (type === 'lost-found') {
         await services.lostFound.create(data, state.actor);
         store.closeForms();
+        store.patch({ lostFoundFilter: data.kind });
         await refreshAndRender('Paylaşıldı.');
         return;
       }

@@ -13,6 +13,15 @@ export function createLostFoundService(adapter) {
       }));
     },
 
+    async remove(id, actor) {
+      const item = await adapter.getById('lost-found', id);
+      if (!item) throw createValidationError('İlan bulunamadı.');
+      if (!can(actor, PERMISSIONS.LOST_FOUND_DELETE_OWN, item)) {
+        throw createValidationError('Bu ilanı silme yetkin yok.');
+      }
+      return adapter.remove('lost-found', item.id);
+    },
+
     async create(input, actor) {
       if (!can(actor, PERMISSIONS.LOST_FOUND_CREATE)) {
         throw createValidationError('İlan eklemek için öğrenci girişi yap.');

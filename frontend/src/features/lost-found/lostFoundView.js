@@ -7,13 +7,28 @@ import {
   formCard
 } from '../../core/utils/dom.js';
 
-export function renderLostItemCard(item) {
+const FILTERS = [
+  ['all', 'Tümü'],
+  ['lost', 'Kayıp'],
+  ['found', 'Bulundu']
+];
+
+export function renderLostItemCard(item, actor) {
+  const deleteAction = actionButton(
+    actor, 'İlanı sil', 'delete-lost-found', item.id, true, PERMISSIONS.LOST_FOUND_DELETE_OWN, item
+  );
   return card(`<div class="vibe-row"><h3>${escapeHtml(item.title)}</h3><span class="vibe-tag">${item.kind === 'lost' ? 'Kayıp' : 'Bulundu'}</span></div>
     <p class="vibe-meta">${escapeHtml(item.location)}</p>
-    <p>${escapeHtml(item.detail)}</p>`);
+    <p>${escapeHtml(item.detail)}</p>${deleteAction}`);
 }
 
 export function renderLostFoundView(state) {
+  const filter = state.lostFoundFilter || 'all';
+  const items = state.lostItems.filter((item) => filter === 'all' || item.kind === filter);
+  const isFormOpen = state.form === 'lost-found';
+  const filters = FILTERS.map(([value, label]) =>
+    `<button type="button" class="${filter === value ? 'vibe-action' : 'vibe-secondary'}" data-lost-found-filter="${value}" aria-pressed="${filter === value}">${label}</button>`
+  ).join('');
   const canCreate = can(state.actor, PERMISSIONS.LOST_FOUND_CREATE);
   const headerAction = state.form === 'lost-found' || state.actor?.role === ROLES.BUSINESS
     ? ''
@@ -32,7 +47,12 @@ export function renderLostFoundView(state) {
           'İlanı paylaş'
         )
       : ''}
-    ${state.lostItems.length
-      ? state.lostItems.map(renderLostItemCard).join('')
-      : '<p class="vibe-meta">Henüz kayıp eşya ilanı bulunmuyor.</p>'}`;
+    ${isFormOpen && canCreate ? '' : `
+      <div class="vibe-filter-bar">
+        <div class="vibe-filter-scroll" role="group" aria-label="İlan türüne göre filtrele">${filters}</div>
+      </div>
+      ${items.length
+        ? items.map((item) => renderLostItemCard(item, state.actor)).join('')
+        : '<p class="vibe-meta">Bu filtreye uygun ilan bulunmuyor.</p>'}
+    `}`;
 }

@@ -19,6 +19,7 @@ export const PERMISSIONS = Object.freeze({
   PULSE_CREATE: 'pulse:create',
   PULSE_VOTE: 'pulse:vote',
   LOST_FOUND_CREATE: 'lost_found:create',
+  LOST_FOUND_DELETE_OWN: 'lost_found:delete_own',
   EVENT_JOIN: 'event:join',
   EVENT_PUBLISH_CLUB: 'event:publish_club',
   OFFER_SAVE: 'offer:save',
@@ -40,6 +41,7 @@ export const ROLE_BASE_PERMISSIONS = Object.freeze({
     PERMISSIONS.PULSE_CREATE,
     PERMISSIONS.PULSE_VOTE,
     PERMISSIONS.LOST_FOUND_CREATE,
+    PERMISSIONS.LOST_FOUND_DELETE_OWN,
     PERMISSIONS.EVENT_JOIN,
     PERMISSIONS.OFFER_SAVE
   ]),
@@ -118,7 +120,8 @@ export function can(actor, permission, resource = null) {
   const effective = getEffectivePermissions(actor);
   if (!effective.includes(permission)) return false;
 
-  if (permission === PERMISSIONS.PLAN_EDIT_OWN || permission === PERMISSIONS.PLAN_DELETE_OWN) {
+  if (permission === PERMISSIONS.PLAN_EDIT_OWN || permission === PERMISSIONS.PLAN_DELETE_OWN ||
+      permission === PERMISSIONS.LOST_FOUND_DELETE_OWN) {
     if (resource !== null && resource !== undefined) {
       return Boolean(
         actor.id &&
