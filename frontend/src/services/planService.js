@@ -74,7 +74,7 @@ export function normalizePlan(raw, index) {
     count,
     minimum,
     joined: Boolean(item.joined),
-    owner: creatorId === DEMO_STUDENT.id || Boolean(item.owner),
+    owner: Boolean(item.owner),
     updated: Boolean(item.updated)
   };
 
