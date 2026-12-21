@@ -171,6 +171,30 @@ export function createLocalStorageAdapter({
     safeWriteRaw(key, JSON.stringify(items));
   }
 
+  function migrateLegacyPulse() {
+    const key = 'vibe_custom_pulse_posts_v1';
+    const raw = safeReadRaw(key);
+    if (!raw) return;
+    let legacy;
+    try {
+      legacy = JSON.parse(raw);
+    } catch {
+      return;
+    }
+    if (!Array.isArray(legacy)) return;
+    const current = readCollectionSync('pulse');
+    const seen = new Set(current.map((item) => String(item.id)));
+    const migrated = legacy.filter((item) => {
+      if (!item?.id || seen.has(String(item.id))) return false;
+      seen.add(String(item.id));
+      return true;
+    });
+    if (migrated.length) writeCollectionSync('pulse', [...migrated, ...current]);
+    // Keep the legacy key as backup; IDs prevent duplicate imports.
+  }
+
+  migrateLegacyPulse();
+
   return {
     async list(resource) {
       return readCollectionSync(resource);

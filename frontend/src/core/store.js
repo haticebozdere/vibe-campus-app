@@ -14,6 +14,15 @@ export function createStore(initial = {}) {
     actor: createGuestActor(),
     plans: [],
     pulse: [],
+    pulseUi: {
+      selectedSpot: 'Biblion',
+      filter: 'Tümü',
+      query: '',
+      formCategory: 'Ders Çalışma Yeri',
+      formPlace: 'Biblion',
+      formStatus: 'Ders çalışmaya elverişli',
+      formNote: ''
+    },
     lostItems: [],
     lostFoundFilter: 'all',
     events: [],

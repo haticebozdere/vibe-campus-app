@@ -11,7 +11,6 @@ import {
 const STUDY_SPOTS = ['Biblion', 'Arabica', 'Brew Mood', 'Coffee', 'Merkez Kütüphane'];
 const FILTER_OPTIONS = ['Tümü', 'Ders Çalışma Yeri', 'Yoğunluk', 'İndirim / Menü', 'Kesinti / Uyarı'];
 const THREE_HOURS_MS = 3 * 60 * 60 * 1000;
-const CUSTOM_PULSE_STORAGE_KEY = 'vibe_custom_pulse_posts_v1';
 
 const SHOWCASE_DEMO_POSTS = [
   {
@@ -96,7 +95,7 @@ const SHOWCASE_DEMO_POSTS = [
   }
 ];
 
-const FORM_PRESETS = {
+export const FORM_PRESETS = {
   'Ders Çalışma Yeri': {
     title: '📚 Ders Çalışma Yeri Yoğunluğu Bildir',
     places: ['Biblion', 'Arabica', 'Brew Mood', 'Coffee', 'Merkez Kütüphane'],
@@ -147,75 +146,9 @@ const FORM_PRESETS = {
   }
 };
 
-const pulseUi = {
-  selectedSpot: 'Biblion',
-  filter: 'Tümü',
-  query: '',
-  formCategory: 'Ders Çalışma Yeri',
-  formPlace: 'Biblion',
-  formStatus: 'Ders çalışmaya elverişli',
-  formNote: ''
-};
-
-function readCustomPosts() {
-  try {
-    if (typeof localStorage === 'undefined') return [];
-    const raw = localStorage.getItem(CUSTOM_PULSE_STORAGE_KEY);
-    const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
-
-function saveCustomPost(post) {
-  try {
-    if (typeof localStorage === 'undefined') return;
-    const current = readCustomPosts();
-    localStorage.setItem(CUSTOM_PULSE_STORAGE_KEY, JSON.stringify([post, ...current]));
-  } catch {
-    // ignore storage quota errors
-  }
-}
-
-function toggleCustomPostVote(postId) {
-  try {
-    if (typeof localStorage === 'undefined') return false;
-    const current = readCustomPosts();
-    let found = false;
-    const updated = current.map((item) => {
-      if (item.id === postId) {
-        found = true;
-        const nextVoted = !item.voted;
-        return {
-          ...item,
-          voted: nextVoted,
-          votes: Math.max(1, Number(item.votes || 1) + (nextVoted ? 1 : -1))
-        };
-      }
-      return item;
-    });
-    if (found) {
-      localStorage.setItem(CUSTOM_PULSE_STORAGE_KEY, JSON.stringify(updated));
-    }
-    return found;
-  } catch {
-    return false;
-  }
-}
-
 function getMergedPulseItems(state) {
-  const customPosts = readCustomPosts();
-  const existing = Array.isArray(state?.pulse) ? state.pulse : [];
-  const seenIds = new Set();
-  const merged = [];
-
-  for (const item of [...customPosts, ...existing, ...SHOWCASE_DEMO_POSTS]) {
-    if (!item || !item.id || seenIds.has(item.id)) continue;
-    seenIds.add(item.id);
-    merged.push(item);
-  }
-  return merged;
+  const existing = Array.isArray(state.pulse) ? state.pulse : [];
+  return [...existing, ...SHOWCASE_DEMO_POSTS];
 }
 
 function formatDateDDMMYYYY(dateObj) {
@@ -279,7 +212,8 @@ function formatBadgeText(category, status, stale = false) {
 function getSpotLiveInfo(spotName, pulseItems) {
   const normalized = spotName.trim().toLowerCase();
   const latestPost = (pulseItems || []).find(
-    (item) => String(item.place || '').trim().toLowerCase().includes(normalized)
+    (item) => String(item.place || '').trim().toLowerCase() === normalized
+      && (!item.category || ['Ders Çalışma Yeri', 'Yoğunluk'].includes(item.category))
   );
 
   if (!latestPost) {
@@ -330,7 +264,8 @@ function getCategoryTagStyle(category) {
   return 'background:#bbf7d0;color:#14532d;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;';
 }
 
-function renderStudySpotResultHtml(state) {
+export function renderStudySpotResultHtml(state) {
+  const pulseUi = state.pulseUi;
   const allItems = getMergedPulseItems(state);
   const info = getSpotLiveInfo(pulseUi.selectedSpot, allItems);
   const badgeStyle = getStatusBadgeStyle(info.rawStatus, {
@@ -350,12 +285,12 @@ function renderStudySpotResultHtml(state) {
   </div>`;
 }
 
-function renderFilteredFormInnerHtml() {
+function renderFilteredFormInnerHtml(pulseUi) {
   const preset = FORM_PRESETS[pulseUi.formCategory] || FORM_PRESETS['Ders Çalışma Yeri'];
 
   const headerWithClose = `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;">
     <h3 style="margin:0;">${escapeHtml(preset.title)}</h3>
-    <button type="button" data-action="close-form" data-close-pulse-form="true" aria-label="Formu kapat" title="Kapat" style="width:32px;height:32px;border-radius:999px;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;font-size:16px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;line-height:1;">✕</button>
+    <button type="button" data-close-form aria-label="Formu kapat" title="Kapat" style="width:32px;height:32px;border-radius:999px;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;font-size:16px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;line-height:1;">✕</button>
   </div>`;
 
   const categoryTabs = `<div style="margin-bottom:14px;">
@@ -430,185 +365,6 @@ function renderFilteredFormInnerHtml() {
     ${field('4. Kısa Açıklama / Detay', 'note', `id="vibe-form-note-input" value="${escapeHtml(pulseUi.formNote)}" maxlength="140" placeholder="${escapeHtml(preset.notePlaceholder)}"`)}`;
 }
 
-function bindPulseControls() {
-  if (typeof document === 'undefined' || document.body.dataset.pulseControlsBound) return;
-  document.body.dataset.pulseControlsBound = 'true';
-
-  const rerenderList = () => {
-    const listEl = document.getElementById('vibe-pulse-list');
-    if (listEl && window.__vibePulseState) {
-      listEl.innerHTML = renderPulseListHtml(window.__vibePulseState);
-    }
-  };
-
-  const rerenderSpotBox = () => {
-    const spotResultEl = document.getElementById('vibe-study-spot-result');
-    if (spotResultEl && window.__vibePulseState) {
-      spotResultEl.innerHTML = renderStudySpotResultHtml(window.__vibePulseState);
-    }
-  };
-
-  const rerenderFormPanel = () => {
-    const formWrapper = document.getElementById('vibe-pulse-filtered-form-body');
-    if (formWrapper) {
-      formWrapper.innerHTML = renderFilteredFormInnerHtml();
-    }
-  };
-
-  document.addEventListener(
-    'submit',
-    (e) => {
-      const form = e.target;
-      if (!form || !form.closest('#vibe-pulse-form-container')) return;
-
-      e.preventDefault();
-      e.stopImmediatePropagation();
-
-      const placeInput = form.querySelector('#vibe-form-place-input');
-      const statusSelect = form.querySelector('#vibe-form-status-dropdown');
-      const noteInput = form.querySelector('#vibe-form-note-input');
-
-      const category = pulseUi.formCategory || 'Yoğunluk';
-      const place = String(placeInput?.value || pulseUi.formPlace || '').trim();
-      const status = String(statusSelect?.value || pulseUi.formStatus || 'Sakin').trim();
-      const rawNote = String(noteInput?.value || pulseUi.formNote || '').trim();
-
-      if (!place) {
-        if (placeInput) placeInput.focus();
-        return;
-      }
-
-      const now = new Date();
-      const newPost = {
-        id: `custom_pulse_${Date.now()}`,
-        category,
-        place,
-        status,
-        note: rawNote || `${place} için güncel durum: ${status}`,
-        updatedAtMs: now.getTime(),
-        updatedAtDate: formatDateDDMMYYYY(now),
-        updatedAtTime: formatTimeHHMM(now),
-        age: 'Az önce',
-        votes: 1,
-        voted: true
-      };
-
-      saveCustomPost(newPost);
-
-      if (window.__vibePulseState) {
-        if (!Array.isArray(window.__vibePulseState.pulse)) {
-          window.__vibePulseState.pulse = [];
-        }
-        window.__vibePulseState.pulse.unshift(newPost);
-        window.__vibePulseState.form = '';
-      }
-
-      pulseUi.formNote = '';
-      pulseUi.filter = 'Tümü';
-      document.querySelectorAll('[data-pulse-filter]').forEach((btn) => {
-        btn.className = btn.dataset.pulseFilter === 'Tümü' ? 'vibe-action' : 'vibe-secondary';
-      });
-
-      const box = document.getElementById('vibe-pulse-form-container');
-      if (box) box.style.display = 'none';
-
-      rerenderList();
-      rerenderSpotBox();
-    },
-    true
-  );
-
-  document.addEventListener('click', (e) => {
-    const closeBtn = e.target.closest('[data-close-pulse-form]');
-    if (closeBtn) {
-      const box = document.getElementById('vibe-pulse-form-container');
-      if (box) box.style.display = 'none';
-    }
-
-    const voteBtn = e.target.closest('[data-action="vote"]');
-    if (voteBtn && voteBtn.dataset.id?.startsWith('custom_pulse_')) {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      toggleCustomPostVote(voteBtn.dataset.id);
-      rerenderList();
-      return;
-    }
-
-    const filterBtn = e.target.closest('[data-pulse-filter]');
-    if (filterBtn) {
-      pulseUi.filter = filterBtn.dataset.pulseFilter;
-      document.querySelectorAll('[data-pulse-filter]').forEach((btn) => {
-        btn.className = btn.dataset.pulseFilter === pulseUi.filter ? 'vibe-action' : 'vibe-secondary';
-      });
-      rerenderList();
-    }
-
-    const formCatBtn = e.target.closest('[data-form-cat]');
-    if (formCatBtn) {
-      const nextCat = formCatBtn.dataset.formCat;
-      const preset = FORM_PRESETS[nextCat];
-      if (preset) {
-        pulseUi.formCategory = nextCat;
-        pulseUi.formPlace = preset.places[0] || '';
-        pulseUi.formStatus = preset.statuses[0] || 'Sakin';
-        pulseUi.formNote = '';
-        rerenderFormPanel();
-      }
-    }
-
-    const quickNoteBtn = e.target.closest('[data-quick-note]');
-    if (quickNoteBtn) {
-      pulseUi.formNote = quickNoteBtn.dataset.quickNote || '';
-      const noteInput = document.getElementById('vibe-form-note-input');
-      if (noteInput) {
-        noteInput.value = pulseUi.formNote;
-        noteInput.focus();
-      }
-    }
-  });
-
-  document.addEventListener('change', (e) => {
-    if (e.target && e.target.id === 'vibe-study-spot-select') {
-      pulseUi.selectedSpot = e.target.value;
-      rerenderSpotBox();
-    }
-
-    if (e.target && e.target.id === 'vibe-form-place-dropdown') {
-      const val = e.target.value;
-      const placeInput = document.getElementById('vibe-form-place-input');
-      if (val === '__custom__') {
-        pulseUi.formPlace = '';
-        if (placeInput) {
-          placeInput.value = '';
-          placeInput.focus();
-        }
-      } else {
-        pulseUi.formPlace = val;
-        if (placeInput) placeInput.value = val;
-      }
-    }
-
-    if (e.target && e.target.id === 'vibe-form-status-dropdown') {
-      pulseUi.formStatus = e.target.value;
-    }
-  });
-
-  document.addEventListener('input', (e) => {
-    if (e.target && e.target.id === 'vibe-form-place-input') {
-      pulseUi.formPlace = e.target.value;
-    }
-
-    if (e.target && e.target.id === 'vibe-form-note-input') {
-      pulseUi.formNote = e.target.value;
-    }
-
-    if (e.target && e.target.id === 'vibe-pulse-search') {
-      pulseUi.query = e.target.value || '';
-      rerenderList();
-    }
-  });
-}
-
 export function renderPulseCard(item, actor) {
   const category = item.category || 'Yoğunluk';
   const baseStatus =
@@ -632,13 +388,14 @@ export function renderPulseCard(item, actor) {
       </div>
       <p style="margin:8px 0 12px;line-height:1.45;">${escapeHtml(item.note)}</p>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
-        <span class="vibe-meta">🕒 ${escapeHtml(timeText)} · ${item.votes} doğrulama${verifiedTag}</span>
+        <span class="vibe-meta">🕒 ${escapeHtml(timeText)} · ${escapeHtml(item.votes)} doğrulama${verifiedTag}</span>
         ${isDemo ? '' : actionButton(actor, item.voted ? 'Doğrulamayı geri al' : 'Ben de gördüm', 'vote', item.id, true, PERMISSIONS.PULSE_VOTE, item)}
       </div>`)}
   </div>`;
 }
 
-function renderPulseListHtml(state) {
+export function renderPulseListHtml(state) {
+  const pulseUi = state.pulseUi;
   const q = pulseUi.query.trim().toLowerCase();
   let items = getMergedPulseItems(state);
 
@@ -661,10 +418,7 @@ function renderPulseListHtml(state) {
 }
 
 export function renderPulseView(state) {
-  if (typeof window !== 'undefined') {
-    window.__vibePulseState = state;
-  }
-  bindPulseControls();
+  const pulseUi = state.pulseUi;
 
   const filterBar = `<div style="display:flex;gap:8px;flex-wrap:wrap;margin:14px 0;">
     ${FILTER_OPTIONS.map(
@@ -704,7 +458,7 @@ export function renderPulseView(state) {
       ? `<div id="vibe-pulse-form-container" style="margin-bottom:18px;">
           ${formCard(
             'pulse',
-            `<div id="vibe-pulse-filtered-form-body">${renderFilteredFormInnerHtml()}</div>`,
+            `<div id="vibe-pulse-filtered-form-body">${renderFilteredFormInnerHtml(pulseUi)}</div>`,
             'Nabızda Paylaş'
           )}
         </div>`

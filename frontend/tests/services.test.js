@@ -266,3 +266,31 @@ test('pulseService and lostFoundService validate inputs and enforce RBAC', async
   await lostFoundService.remove(item.id, STUDENT_ACTOR);
   assert.equal((await lostFoundService.list()).some((entry) => entry.id === item.id), false);
 });
+
+
+test('pulse categories and existing custom posts use the same persistent service', async () => {
+  const legacy = { id: 'custom_pulse_123', place: 'Biblion', category: 'Ders Çalışma Yeri',
+    status: 'Kalabalık', note: 'Yoğun', votes: 1, voted: true, updatedAtMs: 123 };
+  const storage = createMemoryStorage({
+    vibe_custom_pulse_posts_v1: JSON.stringify([legacy])
+  });
+  const service = createPulseService(createLocalStorageAdapter({ storage }));
+  const post = await service.create({
+    place: 'Yeniköy', category: 'Kesinti / Uyarı', status: 'Aktif Uyarı'
+  }, STUDENT_ACTOR);
+  assert.equal(post.category, 'Kesinti / Uyarı');
+  assert.equal(post.status, 'Aktif Uyarı');
+  assert.ok(post.updatedAtMs > 0);
+  assert.ok(post.note.includes('Yeniköy'));
+  await assert.rejects(
+    () => service.create({ place: 'Biblion', category: 'İndirim / Menü', status: 'Kalabalık' }, STUDENT_ACTOR),
+    (error) => error.field === 'status'
+  );
+  const vote = await service.toggleVote(legacy.id, STUDENT_ACTOR);
+  assert.equal(vote.item.votes, 0);
+  const reloaded = createPulseService(createLocalStorageAdapter({ storage }));
+  const posts = await reloaded.list();
+  assert.equal(posts.filter((item) => item.id === legacy.id).length, 1);
+  assert.equal(posts.find((item) => item.id === legacy.id).voted, false);
+  assert.equal(posts.find((item) => item.id === post.id).status, 'Aktif Uyarı');
+});

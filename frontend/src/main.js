@@ -17,7 +17,7 @@ import { createAuthService } from './services/authService.js';
 
 import { renderHomeView } from './features/home/homeView.js';
 import { renderPlansView } from './features/plans/plansView.js';
-import { renderPulseView } from './features/pulse/pulseView.js';
+import { FORM_PRESETS, renderPulseView, renderPulseListHtml, renderStudySpotResultHtml } from './features/pulse/pulseView.js';
 import { renderLostFoundView } from './features/lost-found/lostFoundView.js';
 import { renderEventsView } from './features/events/eventsView.js';
 import { renderOffersView } from './features/offers/offersView.js';
@@ -131,7 +131,41 @@ async function bootstrap() {
     }
   }
 
+  function patchPulseUi(patch) {
+    store.patch({ pulseUi: { ...store.getState().pulseUi, ...patch } });
+  }
+
+  function renderPulseSection(id, renderSection) {
+    const section = screen.querySelector(id);
+    if (section) section.innerHTML = renderSection(store.getState());
+  }
+
+  root.addEventListener('change', (event) => {
+    const { id, value } = event.target;
+    if (id === 'vibe-study-spot-select') {
+      patchPulseUi({ selectedSpot: value });
+      renderPulseSection('#vibe-study-spot-result', renderStudySpotResultHtml);
+    }
+    if (id === 'vibe-form-place-dropdown') {
+      const place = value === '__custom__' ? '' : value;
+      patchPulseUi({ formPlace: place });
+      const input = screen.querySelector('#vibe-form-place-input');
+      if (input) {
+        input.value = place;
+        if (!place) input.focus();
+      }
+    }
+    if (id === 'vibe-form-status-dropdown') patchPulseUi({ formStatus: value });
+  });
+
   root.addEventListener('input', (event) => {
+    const { id, value } = event.target;
+    if (id === 'vibe-pulse-search') {
+      patchPulseUi({ query: value });
+      renderPulseSection('#vibe-pulse-list', renderPulseListHtml);
+    }
+    if (id === 'vibe-form-place-input') patchPulseUi({ formPlace: value });
+    if (id === 'vibe-form-note-input') patchPulseUi({ formNote: value });
     if (event.target.id === 'vibe-plan-search') {
       store.patch({ planSearch: event.target.value });
       router.render(store.getState());
@@ -155,6 +189,37 @@ async function bootstrap() {
         store.patch({ page: nextPage });
         await refreshAndRender();
       }, { triggerEl: button });
+      return;
+    }
+
+    if (button.dataset.pulseFilter) {
+      patchPulseUi({ filter: button.dataset.pulseFilter });
+      router.render(store.getState());
+      return;
+    }
+
+    if (button.dataset.formCat) {
+      const category = button.dataset.formCat;
+      const preset = FORM_PRESETS[category];
+      if (preset) {
+        patchPulseUi({
+          formCategory: category,
+          formPlace: preset.places[0],
+          formStatus: preset.statuses[0],
+          formNote: ''
+        });
+        router.render(store.getState());
+      }
+      return;
+    }
+
+    if (button.dataset.quickNote) {
+      patchPulseUi({ formNote: button.dataset.quickNote });
+      const input = screen.querySelector('#vibe-form-note-input');
+      if (input) {
+        input.value = button.dataset.quickNote;
+        input.focus();
+      }
       return;
     }
 
@@ -346,7 +411,7 @@ async function bootstrap() {
       const data = Object.fromEntries(
         Array.from(new FormData(formEl), ([key, value]) => [key, String(value).trim()])
       );
-      const requiredKeys = Object.keys(data).filter((key) => key !== 'description');
+      const requiredKeys = Object.keys(data).filter((key) => key !== 'description' && !(type === 'pulse' && key === 'note'));
       const missingKey = requiredKeys.find((key) => !data[key]);
       if (missingKey) {
         router.showFormError(formEl, 'Zorunlu alanları doldur.', missingKey);
@@ -368,6 +433,7 @@ async function bootstrap() {
 
       if (type === 'pulse') {
         await services.pulse.create(data, state.actor);
+        patchPulseUi({ formNote: '', filter: 'Tümü', query: '' });
         store.closeForms();
         await refreshAndRender('Paylaşıldı.');
         return;
