@@ -95,7 +95,7 @@ vibe-campus-app/
 7. **Görünür Form Hataları:** Form doğrulama hataları `createValidationError(message, fieldName)` ile fırlatılır; `router.showFormError` hatayı hem üstteki `[role="status"]` hem de form içindeki `.vibe-form-error[role="alert"]` kutusuna yazar, görünür alana kaydırır ve hatalı alana odaklanır.
 8. **CSS Token & Tema Disiplini:** Yeni renk sabiti icat etme; `src/styles/tokens.css` değişkenlerini (`--ink`, `--mint`, `--pale-mint`, `--text`, `--bar`, `--orange`) ve mevcut `.vibe-card`, `.vibe-action`, `.vibe-secondary`, `.vibe-row` sınıflarını kullan.
 9. **Geriye Dönük Uyumluluk:** `vibe_plans_v5` anahtar adı değiştirilemez; eski `id`'siz veya `creatorId`'siz kayıtlar `planService.normalizePlan` ile veri kaybı olmadan yükseltilir.
-10. **Sıfır Runtime Bağımlılığı:** Frontend'e framework veya ek runtime npm paketi eklenmez; saf Vanilla ES Modules korunur.
+10. **Minimal Runtime Bağımlılığı:** Frontend'e UI framework'ü (React/Vue vb.) eklenmez; saf Vanilla ES Modules korunur. Yalnızca resmi **`@supabase/supabase-js`** paketine izin verilir (HW 05 OIDC/OAuth 2.0 PKCE ve PostgreSQL RLS erişimi için).
 
 ---
 
@@ -283,12 +283,12 @@ index.html
 - **Etkinlik / Kampanya Ekibi:** `eventService.js` / `eventsView.js` ve `offerService.js` / `offersView.js`.
 - **Planlar Ekibi:** `planService.js` + `plansView.js` + `core/utils/date.js` (`vibe_plans_v5` geriye dönük uyumluluğunu koru).
 
-### C. Backend Hazır Olunca `localStorageAdapter` → `apiAdapter` Geçişi
-1. `src/adapters/apiAdapter.stub.js` dosyasını `src/adapters/apiAdapter.js` olarak tamamla (`credentials: 'include'` ile `HttpOnly` SSO/oturum çerezi kullan).
-2. `src/main.js` içindeki tek satırı değiştir:
-   - Eski: `const adapter = assertValidAdapter(createLocalStorageAdapter());`
-   - Yeni: `const adapter = assertValidAdapter(createApiAdapter({ baseUrl: import.meta.env.VITE_API_URL || '' }));`
-3. Tüm 6 servis, 7 görünüm ve RBAC politikaları ek değişiklik gerektirmeden çalışmaya devam eder.
+### C. Supabase + PKCE & `#hash` Auth Gate Geçişi (`localStorageAdapter` → `supabaseAdapter`)
+1. `src/adapters/supabaseClient.js` (`flowType: 'pkce'`, `detectSessionInUrl: true`, `persistSession: true`, `autoRefreshToken: true`) ve `src/adapters/supabaseAdapter.js` (11 zorunlu `StorageAdapter` metodu + `signInWithGoogle` / `onAuthStateChange` / `consumeOAuthRedirectResult` opsiyonel OAuth yardımcıları) kullanılır.
+2. `src/main.js` içinde Supabase ortam değişkenleri (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`) tanımlıysa `createSupabaseAdapter()` kullanılır; tanımlı değilse `createLocalStorageAdapter()` yedeğine düşülür.
+3. Google OAuth oturumunda tüm veri erişimi %100 Supabase PostgreSQL + `public.user_interactions` RLS üzerinden yürür (`replaceAll` güvenli no-op'tur); mevcut yerel demo girişleri (`demo_*`) izole `vibe_demo_*` anahtarlarını kullanır (T5 sıfır çapraz sızıntı).
+4. `syncAllData()` önce yalnızca `services.auth.getCurrentUser()` çağırır; misafir (`!isAuthenticated(actor)`) ise DB sorgusu atmadan dizileri `[]` sıfırlayıp `#login` ekranına döner (`#hash` Auth Gate — HW 05 T4). OAuth dönüş URL'i okunduğu anda `window.history.replaceState` ile temizlenir.
+5. Tüm 6 servis, 7 görünüm ve RBAC politikaları mevcut imzalarını koruyarak çalışmaya devam eder.
 
 ---
 
