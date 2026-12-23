@@ -85,6 +85,8 @@ export function createAuthService(adapter) {
       const session = await adapter.getSession();
       if (!session) return createGuestActor();
 
+      if (!String(session.authProvider || '').startsWith('demo_')) return buildCanonicalUser(session);
+
       if (session.role === ROLES.STUDENT) {
         const [extraPerms, clubIds] = await Promise.all([
           getUserExtraPermissions(session.id),
@@ -129,10 +131,17 @@ export function createAuthService(adapter) {
       return items.map(toPublicBusiness);
     },
 
+    async loginWithGoogle() {
+      if (typeof adapter.signInWithGoogle !== 'function') {
+        throw new Error('Google ile giriş şu anda yapılandırılmamış.');
+      }
+      return adapter.signInWithGoogle();
+    },
+
     async loginStudent(identity, email) {
       const normalizedEmail = String(email || '').trim().toLowerCase();
       if (String(identity || '') !== DEMO_STUDENT.identity || normalizedEmail !== DEMO_STUDENT.email) {
-        throw createValidationError('Demo giriş için formdaki hazır örnek bilgileri kullan.', 'email');
+        throw createValidationError('Demo öğrenci bilgileri hatalı.', 'email');
       }
 
       const [extraPerms, clubIds] = await Promise.all([

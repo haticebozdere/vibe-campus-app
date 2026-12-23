@@ -6,7 +6,7 @@ export function createRouter({ root, screen, accountEl, pages }) {
 
   function render(state, message = '') {
     const actor = state.actor;
-    accountEl.textContent = isAuthenticated(actor) ? actor.displayName : 'Misafir · Giriş yap';
+    accountEl.textContent = isAuthenticated(actor) ? actor.displayName : 'Giriş yap';
 
     root.querySelectorAll('nav button').forEach((button) => {
       if (button.dataset.page === state.page) {
@@ -21,7 +21,7 @@ export function createRouter({ root, screen, accountEl, pages }) {
     const cursorStart = wasSearching ? activeEl.selectionStart : null;
     const cursorEnd = wasSearching ? activeEl.selectionEnd : null;
 
-    const viewRenderer = pages[state.page] || pages.home;
+    const viewRenderer = pages[state.page] || pages.account;
     const safeMessage = message ? escapeHtml(message) : '';
     const statusBanner = `<div role="status"${safeMessage ? ' class="vibe-message"' : ' hidden'}>${safeMessage}</div>`;
     screen.innerHTML = `${statusBanner}${viewRenderer(state)}`;
