@@ -1,4 +1,4 @@
-import { DEMO_ADMIN, DEMO_STUDENT } from '../../data/seed.js';
+import { DEMO_STUDENT } from '../../data/seed.js';
 import {
   ACCOUNT_STATUS,
   PERMISSIONS,
@@ -15,18 +15,18 @@ import {
   pageButton
 } from '../../core/utils/dom.js';
 
-function identityField(identityValue) {
+function identityField() {
   return field(
     'T.C. kimlik numarası',
     'identity',
-    `type="password" inputmode="numeric" pattern="[0-9]{11}" maxlength="11" autocomplete="off" value="${escapeHtml(identityValue)}"`
+    `type="password" inputmode="numeric" pattern="[0-9]{11}" maxlength="11" autocomplete="off"`
   );
 }
 
 function studentLoginForm() {
   return formCard(
     'login',
-    identityField(DEMO_STUDENT.identity)
+    identityField()
     + field('Okul e-postası', 'email', `type="email" autocomplete="off" value="${escapeHtml(DEMO_STUDENT.email)}"`),
     'Öğrenci olarak giriş yap'
   );
@@ -35,9 +35,8 @@ function studentLoginForm() {
 function adminLoginForm() {
   return formCard(
     'login',
-    identityField(DEMO_ADMIN.identity)
-    + field('Yönetici parolası', 'password', 'type="password" autocomplete="off"')
-    + `<p class="vibe-meta">Demo parolası <strong>${escapeHtml(DEMO_ADMIN.password)}</strong></p>`,
+    identityField()
+    + field('Yönetici parolası', 'password', 'type="password" autocomplete="off"'),
     'Yönetici olarak giriş yap'
   );
 }
@@ -46,14 +45,16 @@ export function renderAccountView(state) {
   const actor = state.actor;
   if (!isAuthenticated(actor)) {
     return `<h1>VIBE’a giriş</h1>
-      <p>Misafir olarak içeriklere göz atabilirsin. Katılmak ve paylaşmak için öğrenci girişi yap.</p>
-      <p class="vibe-meta">Demo hesabı için örnek bilgileri kullan.</p>
-      ${studentLoginForm()}
-      <div class="vibe-row">
-        <button type="button" class="vibe-secondary" data-page="home">Misafir olarak devam et</button>
-        <button type="button" class="vibe-secondary" data-page="admin-login">Uygulama sahibi girişi</button>
-        ${pageButton('business-login', 'İşletme girişi')}
-      </div>`;
+      <p>Kampüs içeriklerine erişmek için giriş yap.</p>
+      <button type="button" class="vibe-action" data-action="login-google">Sign in with Google</button>
+      <details>
+        <summary>Yerel Demo Girişi (R2)</summary>
+        ${studentLoginForm()}
+        <div class="vibe-row">
+          <button type="button" class="vibe-secondary" data-page="admin-login">Uygulama sahibi girişi</button>
+          ${pageButton('business-login', 'İşletme girişi')}
+        </div>
+      </details>`;
   }
 
   const isBiz = actor.role === ROLES.BUSINESS;
@@ -116,6 +117,7 @@ export function renderAccountView(state) {
   return `<h1>Hesabım</h1>
     <p>${escapeHtml(actor.displayName)} · ${roleLabel}</p>
     ${rolePanel}
+    <section id="vibe-my-activity" aria-label="Kişisel Verilerim"></section>
     <div>${actionButton(actor, 'Çıkış yap', 'logout', '', true)}</div>`;
 }
 
@@ -127,7 +129,6 @@ export function renderBusinessLoginView() {
       + field('Şifre', 'password', 'type="password" autocomplete="current-password"'),
       'Giriş yap'
     )}
-    <p>Demo: kafe@kampus.example · KafeDemo!26</p>
     ${pageButton('business-apply', 'İşletme hesabına başvur')}`;
 }
 

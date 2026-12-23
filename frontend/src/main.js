@@ -4,9 +4,11 @@ import './styles/components.css';
 
 import { assertValidAdapter } from './adapters/storageAdapter.interface.js';
 import { createLocalStorageAdapter } from './adapters/localStorageAdapter.js';
+import { createSupabaseAdapter } from './adapters/supabaseAdapter.js';
+import { createVibeSupabaseClient, isSupabaseConfigured } from './adapters/supabaseClient.js';
 import { createStore } from './core/store.js';
 import { createRouter } from './core/router.js';
-import { PERMISSIONS, ROLES, can, isAuthenticated } from './core/auth/rbac.js';
+import { PERMISSIONS, ROLES, can, createGuestActor, isAuthenticated } from './core/auth/rbac.js';
 
 import { createPlanService } from './services/planService.js';
 import { createPulseService } from './services/pulseService.js';
@@ -36,13 +38,30 @@ const OPEN_FORM_PERMISSION_MAP = Object.freeze({
   offer: PERMISSIONS.OFFER_CREATE
 });
 
+const PROTECTED_PAGES = new Set(['home', 'plans', 'pulse', 'lost-found', 'events', 'offers', 'account']);
+const LOGIN_PAGES = new Set(['account', 'business-login', 'business-apply', 'admin-login']);
+const GATE_MESSAGE = 'Bu sayfayı görüntülemek için lütfen giriş yapın.';
+
+function pageFromHash(hash) {
+  const page = hash.slice(1);
+  return PROTECTED_PAGES.has(page) ? page : page === 'login' ? 'account' : 'home';
+}
+
 async function bootstrap() {
   const root = document.getElementById('vibe-preview');
   const screen = root?.querySelector('#vibe-screen');
   const accountEl = root?.querySelector('#vibe-account-name');
   if (!root || !screen || !accountEl) return;
 
-  const adapter = assertValidAdapter(createLocalStorageAdapter());
+  const redirectLocation = {
+    search: window.location.search,
+    hash: window.location.hash,
+    pathname: window.location.pathname
+  };
+  const env = import.meta.env;
+  const configured = isSupabaseConfigured(env);
+  const supabase = configured ? createVibeSupabaseClient({ env }) : null;
+  const adapter = assertValidAdapter(configured ? createSupabaseAdapter({ supabase }) : createLocalStorageAdapter());
   const services = {
     plans: createPlanService(adapter),
     pulse: createPulseService(adapter),
@@ -52,8 +71,8 @@ async function bootstrap() {
     auth: createAuthService(adapter)
   };
 
-  const store = createStore();
-  const router = createRouter({
+  const store = createStore({ page: 'account' });
+  const viewRouter = createRouter({
     root,
     screen,
     accountEl,
@@ -71,27 +90,72 @@ async function bootstrap() {
     }
   });
 
+  let syncVersion = 0;
+
+  function clearPrivateData(actor = createGuestActor()) {
+    store.closeForms();
+    store.patch({
+      actor,
+      plans: [], pulse: [], lostItems: [], events: [], offers: [], businesses: [],
+      studentExtraPermissions: [], openParticipants: {}, planSearch: '', planSearchOpen: false,
+      planFilter: 'Tümü'
+    });
+  }
+
+  function setPage(page, message = '') {
+    const loggedIn = isAuthenticated(store.getState().actor);
+    if (!loggedIn && !LOGIN_PAGES.has(page)) {
+      page = 'account';
+      message = GATE_MESSAGE;
+    }
+    if (loggedIn && !PROTECTED_PAGES.has(page)) page = 'account';
+    store.closeForms();
+    store.patch({ page });
+    router.render(store.getState(), message);
+  }
+
+  const router = {
+    ...viewRouter,
+    render(state, message = '') {
+      const loggedIn = isAuthenticated(state.actor);
+      if (!loggedIn && !LOGIN_PAGES.has(state.page)) {
+        state = store.patch({ page: 'account' });
+        message ||= GATE_MESSAGE;
+      }
+      const hash = loggedIn ? '#' + state.page : '#login';
+      if (window.location.hash !== hash) {
+        window.history.replaceState(null, '', window.location.pathname + window.location.search + hash);
+      }
+      viewRouter.render(state, message);
+    }
+  };
+
   async function syncAllData() {
-    const [actor, plans, pulse, lostItems, events, offers, businesses, studentExtraPermissions] = await Promise.all([
-      services.auth.getCurrentUser(),
+    const version = ++syncVersion;
+    const actor = await services.auth.getCurrentUser();
+    if (version !== syncVersion) return store.getState();
+    if (!isAuthenticated(actor)) {
+      clearPrivateData(actor);
+      if (!LOGIN_PAGES.has(store.getState().page)) store.patch({ page: 'account' });
+      return store.getState();
+    }
+
+    if (store.getState().actor?.id !== actor.id) clearPrivateData(actor);
+    const [plans, pulse, lostItems, events, offers, businesses, studentExtraPermissions] = await Promise.all([
       services.plans.pruneExpired(),
       services.pulse.list(),
       services.lostFound.list(),
       services.events.list(),
       services.offers.list(),
       services.auth.listBusinesses(),
-      services.auth.getUserExtraPermissions()
+      String(actor.authProvider || '').startsWith('demo_')
+        ? services.auth.getUserExtraPermissions()
+        : Promise.resolve([])
     ]);
 
+    if (version !== syncVersion) return store.getState();
     const state = store.patch({
-      actor,
-      plans,
-      pulse,
-      lostItems,
-      events,
-      offers,
-      businesses,
-      studentExtraPermissions
+      actor, plans, pulse, lostItems, events, offers, businesses, studentExtraPermissions
     });
 
     if (state.actor?.role !== ROLES.STUDENT && state.planFilter === 'Katıldıklarım') {
@@ -183,12 +247,7 @@ async function bootstrap() {
     }
 
     if (button.dataset.page) {
-      const nextPage = button.dataset.page;
-      runGuarded(async () => {
-        store.closeForms();
-        store.patch({ page: nextPage });
-        await refreshAndRender();
-      }, { triggerEl: button });
+      setPage(button.dataset.page);
       return;
     }
 
@@ -260,15 +319,18 @@ async function bootstrap() {
     runGuarded(async () => {
       const state = store.getState();
 
+      if (actionName === 'login-google') {
+        if (!isAuthenticated(state.actor)) await services.auth.loginWithGoogle();
+        return;
+      }
+
       if (actionName === 'logout') {
         if (!isAuthenticated(state.actor)) return;
         await services.auth.logout();
-        store.closeForms();
-        store.patch({
-          page: 'home',
-          planFilter: state.planFilter === 'Katıldıklarım' ? 'Tümü' : state.planFilter
-        });
-        await refreshAndRender();
+        ++syncVersion;
+        clearPrivateData();
+        store.patch({ page: 'account' });
+        router.render(store.getState());
         return;
       }
 
@@ -468,11 +530,60 @@ async function bootstrap() {
     }, { triggerEl: submitBtn, formEl });
   });
 
+  let redirectMessage = '';
   try {
-    await refreshAndRender();
+    // Give the SDK time to exchange the PKCE code before cleaning the callback URL.
+    if (supabase) await supabase.auth.getSession();
+    const redirect = adapter.consumeOAuthRedirectResult?.(redirectLocation, window.history);
+    redirectMessage = redirect?.message || '';
+    const initialHash = window.location.hash;
+    await syncAllData();
+    const state = store.getState();
+    if (isAuthenticated(state.actor)) {
+      store.patch({ page: initialHash === '#login' ? 'home' : pageFromHash(initialHash) });
+    } else if (!redirectMessage && initialHash && initialHash !== '#login') {
+      redirectMessage = GATE_MESSAGE;
+    }
+    router.render(store.getState(), redirectMessage);
   } catch {
-    router.render(store.getState(), 'Veriler yüklenirken bir sorun oluştu.');
+    clearPrivateData();
+    store.patch({ page: 'account' });
+    router.render(store.getState(), redirectMessage || 'Veriler yüklenirken bir sorun oluştu.');
   }
+
+  window.addEventListener('hashchange', () => {
+    const hash = window.location.hash;
+    const requested = pageFromHash(hash);
+    if (!isAuthenticated(store.getState().actor)) {
+      setPage('account', hash === '#login' ? '' : GATE_MESSAGE);
+      return;
+    }
+    setPage(requested);
+  });
+
+  adapter.onAuthStateChange?.((event, actor) => {
+    if (event === 'INITIAL_SESSION' || event === 'TOKEN_REFRESHED') return;
+    // Supabase callbacks must finish before starting another auth request.
+    setTimeout(async () => {
+      if (event === 'SIGNED_OUT' && !actor) {
+        if (!isAuthenticated(store.getState().actor)) return;
+        ++syncVersion;
+        clearPrivateData();
+        store.patch({ page: 'account' });
+        router.render(store.getState());
+        return;
+      }
+      if (!actor || store.getState().actor?.id === actor.id) return;
+      clearPrivateData(actor);
+      store.patch({ page: 'home' });
+      router.render(store.getState());
+      try {
+        await refreshAndRender();
+      } catch {
+        router.render(store.getState(), 'Veriler yüklenirken bir sorun oluştu.');
+      }
+    }, 0);
+  });
 }
 
 bootstrap();

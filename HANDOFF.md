@@ -22,7 +22,7 @@
 **Sunucu Tarafı (Yalnızca Supabase Dashboard → Auth → Google):**
 - `GOOGLE_CLIENT_ID` ve `GOOGLE_CLIENT_SECRET` *(Frontend'e ve repoya ASLA konmaz!)*
 
-**Canlı URL:** *(Vercel deploy sonrası Hatice buraya yazacak)*
+**Canlı URL:** https://vibe-campus-app.vercel.app
 
 ---
 
@@ -31,7 +31,7 @@
 | Üye & AI Aracı | Branch | Kilitli Dosyalar (Başkası Dokunmaz) | Teslim Çıktısı | Durum |
 | :--- | :--- | :--- | :--- | :--- |
 | **Yavuz** *(Gemini Pro / Antigravity)* | `refactor/modular-frontend` → `main` | `AGENTS.md`, `GEMINI.md`, `HANDOFF.md`, `docs/VIBE-TEAM-AI-GUIDE.md`, `database/*`, `frontend/vercel.json`, `frontend/.env.example`, `frontend/package.json`, `frontend/src/adapters/supabaseClient.js`, `frontend/src/adapters/supabaseAdapter.js`, `frontend/src/services/planService.js` (satır 77), `frontend/tests/supabaseAdapter.test.js` | SQL+RLS şeması, PKCE `supabaseAdapter` + mock birim testler, Supabase + Google OAuth kurulumu, DYS final teslimi | Kod & SQL Tamamlandı |
-| **Hatice** *(Codex + Antigravity)* | `feat/oauth-ui-and-auth-gate` | `frontend/index.html`, `frontend/src/core/router.js`, `frontend/src/main.js`, `frontend/src/services/authService.js`, `frontend/src/features/auth/accountView.js` | Vercel canlı deploy, "Sign in with Google" + `onAuthStateChange`, T3 `?error=` + `replaceState`, `#hash` T4 Auth Gate, açık demo parolalarının kaldırılması | Sıradaki |
+| **Hatice** *(Codex + Antigravity)* | `feat/oauth-ui-and-auth-gate` | `frontend/index.html`, `frontend/src/core/router.js`, `frontend/src/main.js`, `frontend/src/services/authService.js`, `frontend/src/features/auth/accountView.js` | Vercel canlı deploy, "Sign in with Google" + `onAuthStateChange`, T3 `?error=` + `replaceState`, `#hash` T4 Auth Gate, açık demo parolalarının kaldırılması | Tamamlandı |
 | **Yusuf Berke** *(Antigravity)* | `feat/personal-activity-and-qa` | `frontend/src/features/auth/myActivitySection.js` (yeni), `frontend/tests/authGate.test.js` (yeni), `docs/hw05/screenshots/*` | Kişisel Verilerim (R5/T5) UI bileşeni, T3/T4/T5 birim testleri, secret taraması, `DART_HW05_Demo.mp4` | Sıradaki (Paralel) |
 | **Furkan Egemen** *(Antigravity)* | `feat/calendar-ics-and-hw05-report` | `frontend/src/core/utils/calendar.js` (yeni), `frontend/tests/calendar.test.js` (yeni), `frontend/src/services/eventService.js`, `frontend/src/features/events/eventsView.js`, `docs/hw05/HW05_Report.md`, `docs/final-demo/Final_Slides_Outline.md` | Tek tık `.ics` takvim indirme, `events` tarih + RSVP sayacı, HW 05 PDF raporu (resmi HW 04 rol adlarıyla) + Final Demo slayt taslağı | Sıradaki (Paralel) |
 
@@ -121,5 +121,7 @@ GÖREVLERİM:
 ---
 
 ## 5. Devir Günlüğü (Changelog)
+- **2026-12-22 (Hatice / Codex):** Vite ortam değişkenleri `main.js` üzerinden açıkça Supabase istemcisine aktarıldı. Public env değerlerinin derlemeye dahil olduğu, Google girişinin PKCE yetkilendirme adresine yönlendirdiği ve 27/27 birim testinin geçtiği doğrulandı. İlk canlı giriş denemesinde bildirilen Supabase proje alan adı DNS hatası verdi; doğru Project URL ekip tarafından sonradan doğrulandı ve yerel yapılandırmaya eklendi. Canlı hesap testleri bekliyor.
+- **2026-12-22 (Hatice / Codex):** `feat/oauth-ui-and-auth-gate` branch'inde Google OAuth giriş butonu, Supabase adaptör seçimi, PKCE dönüş mesajı ve URL temizliği, #hash giriş zorunluluğu, çıkışta veri temizliği, demo girişlerinde açık parola/kimlik örneklerinin kaldırılması ve Kişisel Verilerim paneli için `#vibe-my-activity` bağlantı noktası eklendi. Dosyalar: `frontend/index.html`, `frontend/src/core/router.js`, `frontend/src/main.js`, `frontend/src/services/authService.js`, `frontend/src/features/auth/accountView.js`. Yeni env anahtarı yok. `npm.cmd --prefix frontend test`: 27/27 geçti. `npm.cmd --prefix frontend run build`: başarılı. Sıradaki: Vercel/Supabase canlı Google T1–T5 doğrulaması; Supabase yapılandırıldığında misafir işletme giriş/başvuru işlemlerinde adaptörün demo kayıtlarına oturum açmadan erişim desteği Yavuz ile netleştirilmeli. Commit/push yapılmadı.
 - **2026-12-22 01:55 (Yavuz):** Red-Team revize mimari uygulandı: `AGENTS.md`, `GEMINI.md`, `HANDOFF.md`, `docs/VIBE-TEAM-AI-GUIDE.md` güncellendi; `database/schema.sql`, `database/seed.sql`, `database/README.md`, `frontend/vercel.json`, `frontend/.env.example`, `supabaseClient.js`, `supabaseAdapter.js`, `planService.js` (satır 77) ve `supabaseAdapter.test.js` eklendi.
 - **2026-12-22 01:10 (Yavuz):** `AGENTS.md`, `GEMINI.md` ve `HANDOFF.md` ilk sürümü oluşturuldu.
