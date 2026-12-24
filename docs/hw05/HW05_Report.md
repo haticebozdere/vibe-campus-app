@@ -154,5 +154,5 @@ All sensitive credentials live exclusively in server-side configuration:
 
 - **GitHub Repository:** https://github.com/haticebozdere/vibe-campus-website
 - **Calendar & HW 05 Report Branch:** `feat/calendar-ics-and-hw05-report`
-- **Pull Request / Commit Link:** `<ADD PR URL AFTER OPENING PR>`
+- **Pull Request:** https://github.com/haticebozdere/vibe-campus-website/pull/8 (initial commit `32ffa7f`)
 - **Demo Video (2–4 min, 720p):** `DART_HW05_Demo.mp4` *(to be submitted alongside PDF on DYS)*
