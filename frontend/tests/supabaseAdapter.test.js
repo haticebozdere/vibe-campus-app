@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { assertValidAdapter } from '../src/adapters/storageAdapter.interface.js';
 import { createVibeSupabaseClient } from '../src/adapters/supabaseClient.js';
 import { createSupabaseAdapter } from '../src/adapters/supabaseAdapter.js';
 import { createPlanService } from '../src/services/planService.js';
+import { createAuthService } from '../src/services/authService.js';
 import { ACCOUNT_STATUS, ROLES } from '../src/core/auth/rbac.js';
 
 function createMemoryStorage(initial = {}) {
@@ -472,4 +474,33 @@ test('T5: two different Google users have strict user_interactions & owner isola
   });
   await adapter.create('pulse', { place: 'Kantin', note: 'Demo not', votes: 0 });
   assert.equal(sharedStorage.keys().every((k) => k.startsWith('vibe_demo_')), true);
+});
+
+test('R2: unauthenticated demo business login and application work cleanly when Supabase is configured', async () => {
+  const mockSupabase = createMockSupabase({ initialUser: null });
+  const sharedStorage = createMemoryStorage();
+  const adapter = createSupabaseAdapter({ supabase: mockSupabase, storage: sharedStorage });
+  const authService = createAuthService(adapter);
+
+  const seedLogin = await authService.loginBusiness('kafe@kampus.example', 'KafeDemo!26');
+  assert.equal(seedLogin.approved, true);
+  assert.equal(seedLogin.actor.role, ROLES.BUSINESS);
+  await authService.logout();
+
+  const applied = await authService.applyBusiness({
+    name: 'Kampüs Kırtasiye',
+    location: 'Kütüphane yanı',
+    email: 'kirtasiye@kampus.example',
+    password: 'StrongPassword!26'
+  });
+  assert.equal(applied.approved, false);
+  assert.equal(applied.actor.status, ACCOUNT_STATUS.PENDING_APPROVAL);
+  assert.equal(sharedStorage.keys().every((k) => k.startsWith('vibe_demo_')), true);
+});
+
+test('UTF-8 guard: main.js contains valid Turkish UTF-8 strings with zero mojibake', () => {
+  const mainSource = fs.readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+  assert.equal(/[\u00C3\u00C4\u00C5]/.test(mainSource), false, 'main.js must not contain double-encoded UTF-8 mojibake');
+  assert.equal(mainSource.includes("planFilter: 'Tümü'"), true);
+  assert.equal(mainSource.includes('Bu sayfayı görüntülemek için lütfen giriş yapın.'), true);
 });

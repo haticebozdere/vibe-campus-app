@@ -439,7 +439,10 @@ export function createSupabaseAdapter({
         return demoAdapter.list(resource);
       }
       const liveUser = await getLiveSupabaseUser();
-      if (!liveUser || !supabase) return [];
+      if (!liveUser) {
+        return resource === 'businesses' ? demoAdapter.list(resource) : [];
+      }
+      if (!supabase) return [];
 
       const table = TABLE_BY_RESOURCE[resource];
       if (!table) return [];
@@ -465,7 +468,10 @@ export function createSupabaseAdapter({
         return demoAdapter.getById(resource, id);
       }
       const liveUser = await getLiveSupabaseUser();
-      if (!liveUser || !supabase) return null;
+      if (!liveUser) {
+        return resource === 'businesses' ? demoAdapter.getById(resource, id) : null;
+      }
+      if (!supabase) return null;
 
       const table = TABLE_BY_RESOURCE[resource];
       if (!table) return null;
@@ -488,6 +494,9 @@ export function createSupabaseAdapter({
         return demoAdapter.create(resource, payload);
       }
       const liveUser = await getLiveSupabaseUser();
+      if (!liveUser && resource === 'businesses') {
+        return demoAdapter.create(resource, payload);
+      }
       if (!liveUser || !supabase) {
         throw new Error('Kayıt oluşturmak için geçerli bir oturum gerekli.');
       }

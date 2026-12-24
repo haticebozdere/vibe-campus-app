@@ -40,7 +40,7 @@ const OPEN_FORM_PERMISSION_MAP = Object.freeze({
 
 const PROTECTED_PAGES = new Set(['home', 'plans', 'pulse', 'lost-found', 'events', 'offers', 'account']);
 const LOGIN_PAGES = new Set(['account', 'business-login', 'business-apply', 'admin-login']);
-const GATE_MESSAGE = 'Bu sayfayÃ„Â± gÃƒÂ¶rÃƒÂ¼ntÃƒÂ¼lemek iÃƒÂ§in lÃƒÂ¼tfen giriÃ…Å¸ yapÃ„Â±n.';
+const GATE_MESSAGE = 'Bu sayfayı görüntülemek için lütfen giriş yapın.';
 
 function pageFromHash(hash) {
   const page = hash.slice(1);
@@ -98,7 +98,7 @@ async function bootstrap() {
       actor, loadWarning: '',
       plans: [], pulse: [], lostItems: [], events: [], offers: [], businesses: [],
       studentExtraPermissions: [], openParticipants: {}, planSearch: '', planSearchOpen: false,
-      planFilter: 'TÃƒÂ¼mÃƒÂ¼'
+      planFilter: 'Tümü'
     });
   }
 
@@ -173,8 +173,8 @@ async function bootstrap() {
       loadWarning: failed.length ? `Yüklenemeyen bölümler: ${failed.join(', ')}. Sayfayı yenileyip tekrar dene.` : ''
     });
 
-    if (state.actor?.role !== ROLES.STUDENT && state.planFilter === 'KatÃ„Â±ldÃ„Â±klarÃ„Â±m') {
-      store.patch({ planFilter: 'TÃƒÂ¼mÃƒÂ¼' });
+    if (state.actor?.role !== ROLES.STUDENT && state.planFilter === 'Katıldıklarım') {
+      store.patch({ planFilter: 'Tümü' });
     }
     return store.getState();
   }
@@ -195,7 +195,7 @@ async function bootstrap() {
     } catch (error) {
       const msg = error instanceof Error && error.message
         ? error.message
-        : 'Ã„Â°Ã…Å¸lem sÃ„Â±rasÃ„Â±nda beklenmeyen bir hata oluÃ…Å¸tu.';
+        : 'İşlem sırasında beklenmeyen bir hata oluştu.';
       const fieldName = error && typeof error === 'object' && 'field' in error ? error.field : null;
       if (formEl) {
         router.showFormError(formEl, msg, fieldName);
@@ -413,7 +413,7 @@ async function bootstrap() {
 
       if (actionName === 'delete-lost-found') {
         await services.lostFound.remove(targetId, state.actor);
-        await refreshAndRender('Ã„Â°lan silindi.');
+        await refreshAndRender('İlan silindi.');
         return;
       }
 
@@ -491,7 +491,7 @@ async function bootstrap() {
       const requiredKeys = Object.keys(data).filter((key) => key !== 'description' && !(type === 'pulse' && key === 'note'));
       const missingKey = requiredKeys.find((key) => !data[key]);
       if (missingKey) {
-        router.showFormError(formEl, 'Zorunlu alanlarÃ„Â± doldur.', missingKey);
+        router.showFormError(formEl, 'Zorunlu alanları doldur.', missingKey);
         return;
       }
 
@@ -499,20 +499,20 @@ async function bootstrap() {
         if (state.editingPlanId) {
           await services.plans.update(state.editingPlanId, data, state.actor);
           store.closeForms();
-          await refreshAndRender('Plan gÃƒÂ¼ncellendi.');
+          await refreshAndRender('Plan güncellendi.');
         } else {
           await services.plans.create(data, state.actor);
           store.closeForms();
-          await refreshAndRender('PaylaÃ…Å¸Ã„Â±ldÃ„Â±.');
+          await refreshAndRender('Paylaşıldı.');
         }
         return;
       }
 
       if (type === 'pulse') {
         await services.pulse.create(data, state.actor);
-        patchPulseUi({ formNote: '', filter: 'TÃƒÂ¼mÃƒÂ¼', query: '' });
+        patchPulseUi({ formNote: '', filter: 'Tümü', query: '' });
         store.closeForms();
-        await refreshAndRender('PaylaÃ…Å¸Ã„Â±ldÃ„Â±.');
+        await refreshAndRender('Paylaşıldı.');
         return;
       }
 
@@ -520,14 +520,14 @@ async function bootstrap() {
         await services.lostFound.create(data, state.actor);
         store.closeForms();
         store.patch({ lostFoundFilter: data.kind });
-        await refreshAndRender('PaylaÃ…Å¸Ã„Â±ldÃ„Â±.');
+        await refreshAndRender('Paylaşıldı.');
         return;
       }
 
       if (type === 'event') {
         await services.events.createClubEvent(data, state.actor);
         store.closeForms();
-        await refreshAndRender('PaylaÃ…Å¸Ã„Â±ldÃ„Â±.');
+        await refreshAndRender('Paylaşıldı.');
         return;
       }
 
@@ -535,11 +535,11 @@ async function bootstrap() {
         if (state.editingOfferId) {
           await services.offers.update(state.editingOfferId, data, state.actor);
           store.closeForms();
-          await refreshAndRender('PaylaÃ…Å¸Ã„Â±ldÃ„Â±.');
+          await refreshAndRender('Paylaşıldı.');
         } else {
           await services.offers.create(data, state.actor);
           store.closeForms();
-          await refreshAndRender('PaylaÃ…Å¸Ã„Â±ldÃ„Â±.');
+          await refreshAndRender('Paylaşıldı.');
         }
       }
     }, { triggerEl: submitBtn, formEl });
@@ -563,17 +563,17 @@ async function bootstrap() {
       try {
         await syncAllData();
       } catch (error) {
-        const resource = error?.message?.match(/^Veriler yÃ¼klenemedi \(([a-z-]+)\)/)?.[1];
+        const resource = error?.message?.match(/^Veriler yüklenemedi \(([a-z-]+)\)/)?.[1];
         redirectMessage = resource
-          ? `Oturum aÃ§Ä±ldÄ± ancak ${resource} verileri yÃ¼klenemedi. SayfayÄ± yenileyip tekrar dene.`
-          : 'Oturum aÃ§Ä±ldÄ± ancak kampÃ¼s verileri yÃ¼klenemedi. SayfayÄ± yenileyip tekrar dene.';
+          ? `Oturum açıldı ancak ${resource} verileri yüklenemedi. Sayfayı yenileyip tekrar dene.`
+          : 'Oturum açıldı ancak kampüs verileri yüklenemedi. Sayfayı yenileyip tekrar dene.';
       }
     }
     router.render(store.getState(), redirectMessage);
   } catch {
     clearPrivateData();
     store.patch({ page: 'account' });
-    router.render(store.getState(), redirectMessage || 'Veriler yÃƒÂ¼klenirken bir sorun oluÃ…Å¸tu.');
+    router.render(store.getState(), redirectMessage || 'Veriler yüklenirken bir sorun oluştu.');
   }
 
   window.addEventListener('hashchange', () => {
@@ -605,7 +605,7 @@ async function bootstrap() {
       try {
         await refreshAndRender();
       } catch {
-        router.render(store.getState(), 'Veriler yÃƒÂ¼klenirken bir sorun oluÃ…Å¸tu.');
+        router.render(store.getState(), 'Veriler yüklenirken bir sorun oluştu.');
       }
     }, 0);
   });
