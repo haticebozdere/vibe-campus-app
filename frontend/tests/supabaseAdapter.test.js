@@ -6,6 +6,8 @@ import { createVibeSupabaseClient } from '../src/adapters/supabaseClient.js';
 import { createSupabaseAdapter } from '../src/adapters/supabaseAdapter.js';
 import { createPlanService } from '../src/services/planService.js';
 import { createAuthService } from '../src/services/authService.js';
+import { createPulseService } from '../src/services/pulseService.js';
+import { renderAccountView } from '../src/features/auth/accountView.js';
 import { ACCOUNT_STATUS, ROLES } from '../src/core/auth/rbac.js';
 
 function createMemoryStorage(initial = {}) {
@@ -503,4 +505,99 @@ test('UTF-8 guard: main.js contains valid Turkish UTF-8 strings with zero mojiba
   assert.equal(/[\u00C3\u00C4\u00C5]/.test(mainSource), false, 'main.js must not contain double-encoded UTF-8 mojibake');
   assert.equal(mainSource.includes("planFilter: 'Tümü'"), true);
   assert.equal(mainSource.includes('Bu sayfayı görüntülemek için lütfen giriş yapın.'), true);
+});
+
+test('R5 & T5: accountView renders escaped per-user personal activity and isolates two users', async () => {
+  const actorA = {
+    id: 'usr_a',
+    role: ROLES.STUDENT,
+    status: ACCOUNT_STATUS.ACTIVE,
+    displayName: 'Ayşe Kaya',
+    email: 'ayse@posta.mu.edu.tr',
+    authProvider: 'google',
+    businessId: null,
+    clubIds: [],
+    permissions: ['plan:create']
+  };
+  const actorB = {
+    id: 'usr_b',
+    role: ROLES.STUDENT,
+    status: ACCOUNT_STATUS.ACTIVE,
+    displayName: 'Mehmet Demir',
+    email: 'mehmet@posta.mu.edu.tr',
+    authProvider: 'google',
+    businessId: null,
+    clubIds: [],
+    permissions: ['plan:create']
+  };
+
+  const htmlA = renderAccountView({
+    actor: actorA,
+    plans: [
+      { id: 'p1', creatorId: 'usr_a', title: 'Ayşe <script>Planı</script>', place: 'Kütüphane', joined: true, owner: true },
+      { id: 'p2', creatorId: 'usr_b', title: 'Mehmet Planı', place: 'Saha', joined: false, owner: false }
+    ],
+    offers: [{ id: 'o1', title: '%20 Kahve', saved: true }],
+    events: [],
+    lostItems: [],
+    pulse: [],
+    businesses: [],
+    studentExtraPermissions: []
+  });
+
+  assert.equal(htmlA.includes('Kişisel Verilerim (Sadece Bana Özel)'), true);
+  assert.equal(htmlA.includes('Ayşe &lt;script&gt;Planı&lt;/script&gt;'), true);
+  assert.equal(htmlA.includes('<script>Planı</script>'), false);
+  assert.equal(htmlA.includes('%20 Kahve'), true);
+  assert.equal(htmlA.includes('Mehmet Planı'), false);
+
+  const htmlB = renderAccountView({
+    actor: actorB,
+    plans: [
+      { id: 'p1', creatorId: 'usr_a', title: 'Ayşe Planı', place: 'Kütüphane', joined: false, owner: false },
+      { id: 'p2', creatorId: 'usr_b', title: 'Mehmet Planı', place: 'Saha', joined: true, owner: true }
+    ],
+    offers: [{ id: 'o1', title: '%20 Kahve', saved: false }],
+    events: [],
+    lostItems: [],
+    pulse: [],
+    businesses: [],
+    studentExtraPermissions: []
+  });
+
+  assert.equal(htmlB.includes('Mehmet Planı'), true);
+  assert.equal(htmlB.includes('Ayşe Planı'), false);
+  assert.equal(htmlB.includes('%20 Kahve'), false);
+});
+
+test('Pulse persistence: supabaseAdapter preserves category and status across create and list', async () => {
+  const userA = {
+    id: '11111111-1111-1111-1111-111111111111',
+    email: 'ayse@posta.mu.edu.tr',
+    user_metadata: { full_name: 'Ayşe Kaya' },
+    app_metadata: { provider: 'google' }
+  };
+  const mockSupabase = createMockSupabase({ initialUser: userA });
+  const adapter = createSupabaseAdapter({ supabase: mockSupabase, storage: createMemoryStorage() });
+  const pulseService = createPulseService(adapter);
+
+  await pulseService.create(
+    {
+      place: 'Merkez Kütüphane',
+      category: 'Ders Çalışma Yeri',
+      status: 'Kalabalık',
+      note: '2. kat dolu'
+    },
+    {
+      id: userA.id,
+      role: ROLES.STUDENT,
+      status: ACCOUNT_STATUS.ACTIVE,
+      permissions: ['pulse:create']
+    }
+  );
+
+  const list = await pulseService.list();
+  assert.equal(list.length, 1);
+  assert.equal(list[0].category, 'Ders Çalışma Yeri');
+  assert.equal(list[0].status, 'Kalabalık');
 });

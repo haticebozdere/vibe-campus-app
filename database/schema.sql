@@ -34,19 +34,18 @@ CREATE POLICY "profiles_insert_own"
   WITH CHECK (auth.uid() = id);
 
 DROP POLICY IF EXISTS "profiles_update_own_or_admin" ON public.profiles;
-CREATE POLICY "profiles_update_own_or_admin"
+DROP POLICY IF EXISTS "profiles_update_admin_only" ON public.profiles;
+CREATE POLICY "profiles_update_admin_only"
   ON public.profiles FOR UPDATE
   TO authenticated
   USING (
-    auth.uid() = id
-    OR EXISTS (
+    EXISTS (
       SELECT 1 FROM public.profiles p
       WHERE p.id = auth.uid() AND p.role = 'admin'
     )
   )
   WITH CHECK (
-    auth.uid() = id
-    OR EXISTS (
+    EXISTS (
       SELECT 1 FROM public.profiles p
       WHERE p.id = auth.uid() AND p.role = 'admin'
     )
@@ -123,10 +122,15 @@ CREATE TABLE IF NOT EXISTS public.pulse_posts (
   id text PRIMARY KEY,
   creator_id uuid REFERENCES auth.users(id) ON DELETE SET NULL,
   place text NOT NULL,
+  category text NOT NULL DEFAULT 'Yoğunluk',
+  status text NOT NULL DEFAULT 'Sakin',
   note text NOT NULL,
   votes integer NOT NULL DEFAULT 0 CHECK (votes >= 0),
   created_at timestamptz NOT NULL DEFAULT now()
 );
+
+ALTER TABLE public.pulse_posts ADD COLUMN IF NOT EXISTS category text NOT NULL DEFAULT 'Yoğunluk';
+ALTER TABLE public.pulse_posts ADD COLUMN IF NOT EXISTS status text NOT NULL DEFAULT 'Sakin';
 
 CREATE TABLE IF NOT EXISTS public.lost_found_items (
   id text PRIMARY KEY,
@@ -312,3 +316,23 @@ CREATE TRIGGER trg_sync_interaction_counters
   AFTER INSERT OR DELETE ON public.user_interactions
   FOR EACH ROW
   EXECUTE FUNCTION public.sync_interaction_counters();
+
+-- ============================================================================
+-- 4. ROLE PRIVILEGES (Required by PostgreSQL before RLS policies are evaluated)
+--    anon remains unprivileged (double-locked T4); authenticated is governed by RLS
+-- ============================================================================
+
+GRANT USAGE ON SCHEMA public TO authenticated;
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE
+  public.profiles,
+  public.businesses,
+  public.plans,
+  public.pulse_posts,
+  public.lost_found_items,
+  public.club_events,
+  public.business_offers,
+  public.user_interactions
+TO authenticated;
+
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO authenticated;

@@ -146,11 +146,15 @@ function mapRowToDto(resource, row, { currentUserId = null, interactedIds = new 
   }
 
   if (resource === 'pulse') {
+    const parsedTs = row.created_at ? Date.parse(row.created_at) : NaN;
     return {
       id,
       creatorId: row.creator_id ? String(row.creator_id) : null,
       place: String(row.place || ''),
+      category: String(row.category || 'Yoğunluk'),
+      status: String(row.status || 'Sakin'),
       note: String(row.note || ''),
+      updatedAtMs: Number.isFinite(parsedTs) ? parsedTs : nowMs,
       age: formatRelativeAge(row.created_at, nowMs),
       votes: Number.isFinite(Number(row.votes)) ? Number(row.votes) : 0,
       voted: interactedIds.has(id)
@@ -240,6 +244,8 @@ function mapCreatePayloadToRow(resource, payload, currentUserId) {
       id,
       creator_id: currentUserId,
       place: String(payload.place || ''),
+      category: String(payload.category || 'Yoğunluk'),
+      status: String(payload.status || 'Sakin'),
       note: String(payload.note || ''),
       votes: Number(payload.votes) || 0
     };
@@ -507,11 +513,26 @@ export function createSupabaseAdapter({
       }
 
       const row = mapCreatePayloadToRow(resource, payload, liveUser.id);
-      const { data, error } = await supabase
+      let { data, error } = await supabase
         .from(table)
         .insert(row)
         .select('*')
         .single();
+
+      if (error && resource === 'pulse' && /column|schema cache/i.test(String(error.message || ''))) {
+        const fallbackRow = {
+          id: row.id,
+          creator_id: row.creator_id,
+          place: row.place,
+          note: row.note,
+          votes: row.votes
+        };
+        ({ data, error } = await supabase
+          .from(table)
+          .insert(fallbackRow)
+          .select('*')
+          .single());
+      }
       if (error) throw new Error(`Kayıt oluşturulamadı (${resource}): ${error.message}`);
 
       if (resource === 'plans' && payload?.joined) {

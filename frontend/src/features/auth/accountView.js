@@ -41,6 +41,42 @@ function adminLoginForm() {
   );
 }
 
+function renderPersonalActivityCard(state) {
+  const actor = state.actor;
+  if (!isAuthenticated(actor) || !actor?.id) return '';
+
+  const plans = Array.isArray(state.plans) ? state.plans : [];
+  const events = Array.isArray(state.events) ? state.events : [];
+  const offers = Array.isArray(state.offers) ? state.offers : [];
+  const lostItems = Array.isArray(state.lostItems) ? state.lostItems : [];
+  const pulse = Array.isArray(state.pulse) ? state.pulse : [];
+
+  const ownPlans = plans.filter((p) => p.creatorId === actor.id || p.owner === true);
+  const joinedPlans = plans.filter((p) => p.joined === true && p.creatorId !== actor.id);
+  const joinedEvents = events.filter((e) => e.joined === true);
+  const savedOffers = offers.filter((o) => o.saved === true);
+  const ownLostItems = lostItems.filter((item) => item.creatorId === actor.id);
+  const votedPulse = pulse.filter((item) => item.voted === true);
+
+  const lines = [];
+  ownPlans.forEach((p) => lines.push(`<li><strong>Oluşturduğum plan:</strong> ${escapeHtml(p.title)} (${escapeHtml(p.place)})</li>`));
+  joinedPlans.forEach((p) => lines.push(`<li><strong>Katıldığım plan:</strong> ${escapeHtml(p.title)} (${escapeHtml(p.place)})</li>`));
+  joinedEvents.forEach((e) => lines.push(`<li><strong>Katıldığım etkinlik:</strong> ${escapeHtml(e.title)}</li>`));
+  savedOffers.forEach((o) => lines.push(`<li><strong>Kaydettiğim kampanya:</strong> ${escapeHtml(o.title)}</li>`));
+  ownLostItems.forEach((i) => lines.push(`<li><strong>Kayıp/Bulundu ilanım:</strong> ${escapeHtml(i.title)}</li>`));
+  votedPulse.forEach((v) => lines.push(`<li><strong>Doğruladığım nabız:</strong> ${escapeHtml(v.place)} — ${escapeHtml(v.note)}</li>`));
+
+  const bodyHtml = lines.length
+    ? `<ul>${lines.join('')}</ul>`
+    : '<p>Henüz kişisel kaydın yok. Plan oluşturduğunda, plana/etkinliğe katıldığında veya kampanya kaydettiğinde yalnızca senin hesabında burada listelenir.</p>';
+
+  return card(`
+    <h2>Kişisel Verilerim (Sadece Bana Özel)</h2>
+    <p>Hesap: ${escapeHtml(actor.email || actor.displayName)} · Toplam kişisel kayıt: ${lines.length}</p>
+    ${bodyHtml}
+  `);
+}
+
 export function renderAccountView(state) {
   const actor = state.actor;
   if (!isAuthenticated(actor)) {
@@ -117,7 +153,7 @@ export function renderAccountView(state) {
   return `<h1>Hesabım</h1>
     <p>${escapeHtml(actor.displayName)} · ${roleLabel}</p>
     ${rolePanel}
-    <section id="vibe-my-activity" aria-label="Kişisel Verilerim"></section>
+    <section id="vibe-my-activity" aria-label="Kişisel Verilerim">${renderPersonalActivityCard(state)}</section>
     <div>${actionButton(actor, 'Çıkış yap', 'logout', '', true)}</div>`;
 }
 
