@@ -1,7 +1,7 @@
 # HANDOFF.md — VIBE Campus App Canlı Devir-Teslim Panosu
 
-> **Son Güncelleme:** 2026-12-22 01:55 (+03:00) · **Güncelleyen:** Yavuz (Gemini Pro)
-> **Aktif Hedef:** Faz 1 — **SE 2001 HW 05 (Federated Identity Sign-In)** · **Deadline:** 25 Aralık 2026 23:59 *(Ekip Hedefi: 24 Aralık erken teslim)*
+> **Son Güncelleme:** 2026-12-24 19:55 (+03:00) · **Güncelleyen:** Yavuz (Gemini)
+> **Aktif Hedef:** Faz 1 — **SE 2001 HW 05 (Federated Identity Sign-In)** · **Deadline:** 25 Aralık 2026 23:59 *(Bugün/Yarın teslim kapanışı)*
 > **Sonraki Hedef:** Faz 2 — **Final Project Demo Day** · **Tarih:** 4 Ocak 2027 09:30, DevOps Lab
 
 ---
@@ -11,9 +11,9 @@
 | Bileşen | Sorumlu | Durum | Not |
 | :--- | :--- | :--- | :--- |
 | **GitHub Repo** | Hatice (`haticebozdere/vibe-campus-app`) | Aktif | `refactor/modular-frontend` → `main` merge sonrası herkes `main`'den branch açar |
-| **Vercel (Frontend)** | Hatice | Kurulacak | Root Directory: `frontend` · `frontend/vercel.json` hazır · Build: `npm run build` · Output: `dist` |
-| **Supabase (PostgreSQL + Auth)** | Yavuz | SQL Hazır | `database/schema.sql` + `database/seed.sql` hazır; SQL Editor'de sırayla çalıştırılacak |
-| **Google Cloud OAuth Client** | Yavuz | Kurulacak | `openid email profile`, logo yüklemeden **"In production" (Publish App)** |
+| **Vercel (Frontend)** | Hatice | Canlı (`https://vibe-campus-app.vercel.app`) | Root Directory: `frontend` · PR #4/#5/#6 yayında |
+| **Supabase (PostgreSQL + Auth)** | Yavuz | Aktif | `database/schema.sql` + `database/seed.sql` canlı DB'de çalıştırıldı |
+| **Google Cloud OAuth Client** | Yavuz | Aktif (Production) | `openid email profile`, canlı Vercel & localhost redirect URI'ları eklendi |
 
 **Frontend `.env.local` / Vercel Env Değişkenleri (public — şablon: `frontend/.env.example`):**
 - `VITE_SUPABASE_URL` *(Supabase Project URL)*
@@ -40,15 +40,15 @@
 ## 3. HW 05 Kabul Kriterleri Kontrol Listesi
 
 - [x] **Altyapı Kodu (Yavuz):** `database/schema.sql`, `database/seed.sql`, `supabaseClient.js` (PKCE), `supabaseAdapter.js` (RLS + `user_interactions` + `vibe_demo_*` izolasyonu + no-op `replaceAll`), `planService.js` sahiplik düzeltmesi, `supabaseAdapter.test.js`.
-- [ ] **R1:** Google Identity Provider aktif (Supabase Auth + Google Cloud OAuth 2.0/OIDC — Production mode).
-- [ ] **R2:** Giriş ekranında birincil **"Sign in with Google"** butonu var; mevcut yerel demo girişi açık parola göstermeden ikincil olarak korunuyor.
-- [ ] **R3:** Standart OIDC / OAuth 2.0 PKCE akışı resmi `@supabase/supabase-js` SDK ile kullanılıyor (token sunucuda doğrulanıyor, URL `replaceState` ile temizleniyor).
-- [ ] **R4:** İlk girişte `on_auth_user_created` trigger'ı `profiles` satırı oluşturuyor; sonraki girişlerde `auth.users.id` (UUID) ile aynı hesap bulunuyor.
-- [ ] **R5:** Giriş sonrası kullanıcının adı ve yalnızca kendi verileri ("Kişisel Verilerim") görünüyor (RLS aktif).
-- [ ] **R6 / T4:** Çıkış (sign-out) sonrası `#hash` Auth Gate devrede; giriş yapmadan hiçbir ekran açılmıyor, `#login`'e yönlendiriliyor.
-- [ ] **T1–T5:** 2 farklı Google hesabıyla canlı test + ekran görüntüleri + `DART_HW05_Demo.mp4` (2–4 dk, 720p).
-- [ ] **Güvenlik:** Repo, UI, ekran görüntüleri, video ve PDF'te sıfır secret/token/şifre sızıntısı.
-- [ ] **Teslim (DYS · Yavuz):** 1 PDF + 1 MP4 (`DART_HW05_Demo.mp4`).
+- [x] **R1:** Google Identity Provider aktif (Supabase Auth + Google Cloud OAuth 2.0/OIDC — Production mode, `accounts.google.com` yönlendirmesi canlı doğrulandı).
+- [x] **R2:** Giriş ekranında birincil **"Sign in with Google"** butonu var; mevcut yerel demo girişi açık parola göstermeden ikincil olarak korunuyor (oturumsuz işletme giriş/başvuru `vibe_demo_*` fallback desteği eklendi).
+- [x] **R3:** Standart OIDC / OAuth 2.0 PKCE akışı resmi `@supabase/supabase-js` SDK ile kullanılıyor (token sunucuda doğrulanıyor, URL `replaceState` ile temizleniyor).
+- [x] **R4:** İlk girişte `on_auth_user_created` trigger'ı `profiles` satırı oluşturuyor; sonraki girişlerde `auth.users.id` (UUID) ile aynı hesap bulunuyor.
+- [ ] **R5:** Giriş sonrası kullanıcının adı ve yalnızca kendi verileri ("Kişisel Verilerim" — Yusuf PR bekliyor) görünüyor (RLS aktif).
+- [x] **R6 / T4:** Çıkış (sign-out) sonrası `#hash` Auth Gate devrede; giriş yapmadan hiçbir ekran açılmıyor, `#login`'e yönlendiriliyor (`main.js` UTF-8 mojibake ve `planFilter: 'Tümü'` hatası düzeltildi).
+- [ ] **T1–T5:** 2 farklı Google hesabıyla canlı test + ekran görüntüleri + `DART_HW05_Demo.mp4` (2–4 dk, 720p — Yusuf Berke).
+- [x] **Güvenlik (Kod & UI):** Repo ve canlı UI'da sıfır secret/token/açık demo parolası doğrulandı *(PDF ve video teslim öncesi son kez kontrol edilecek)*.
+- [ ] **Teslim (DYS · Yavuz):** 1 PDF (`HW05_Report` — Furkan Egemen) + 1 MP4 (`DART_HW05_Demo.mp4` — Yusuf Berke).
 
 ---
 
@@ -121,6 +121,7 @@ GÖREVLERİM:
 ---
 
 ## 5. Devir Günlüğü (Changelog)
+- **2026-12-24 19:55 (Yavuz / Canlı Denetim & Hotfix):** Canlı `https://vibe-campus-app.vercel.app` denetiminde tespit edilen `frontend/src/main.js` UTF-8 mojibake hatası (`planFilter: 'Tümü'` filtresini bozan ve T4 uyarısında bozuk karakter gösteren çift kodlama) temizlendi; Hatice'nin bildirdiği oturumsuz R2 yerel demo işletme girişi/başvurusu için `supabaseAdapter.js` içinde izole `vibe_demo_*` `businesses` fallback desteği ve 2 yeni regresyon testi (`29/29 PASS`) eklendi.
 - **2026-12-22 (Hatice / Codex):** Vite ortam değişkenleri `main.js` üzerinden açıkça Supabase istemcisine aktarıldı. Public env değerlerinin derlemeye dahil olduğu, Google girişinin PKCE yetkilendirme adresine yönlendirdiği ve 27/27 birim testinin geçtiği doğrulandı. İlk canlı giriş denemesinde bildirilen Supabase proje alan adı DNS hatası verdi; doğru Project URL ekip tarafından sonradan doğrulandı ve yerel yapılandırmaya eklendi. Canlı hesap testleri bekliyor.
 - **2026-12-22 (Hatice / Codex):** `feat/oauth-ui-and-auth-gate` branch'inde Google OAuth giriş butonu, Supabase adaptör seçimi, PKCE dönüş mesajı ve URL temizliği, #hash giriş zorunluluğu, çıkışta veri temizliği, demo girişlerinde açık parola/kimlik örneklerinin kaldırılması ve Kişisel Verilerim paneli için `#vibe-my-activity` bağlantı noktası eklendi. Dosyalar: `frontend/index.html`, `frontend/src/core/router.js`, `frontend/src/main.js`, `frontend/src/services/authService.js`, `frontend/src/features/auth/accountView.js`. Yeni env anahtarı yok. `npm.cmd --prefix frontend test`: 27/27 geçti. `npm.cmd --prefix frontend run build`: başarılı. Sıradaki: Vercel/Supabase canlı Google T1–T5 doğrulaması; Supabase yapılandırıldığında misafir işletme giriş/başvuru işlemlerinde adaptörün demo kayıtlarına oturum açmadan erişim desteği Yavuz ile netleştirilmeli. Commit/push yapılmadı.
 - **2026-12-22 01:55 (Yavuz):** Red-Team revize mimari uygulandı: `AGENTS.md`, `GEMINI.md`, `HANDOFF.md`, `docs/VIBE-TEAM-AI-GUIDE.md` güncellendi; `database/schema.sql`, `database/seed.sql`, `database/README.md`, `frontend/vercel.json`, `frontend/.env.example`, `supabaseClient.js`, `supabaseAdapter.js`, `planService.js` (satır 77) ve `supabaseAdapter.test.js` eklendi.
