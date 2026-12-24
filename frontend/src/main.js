@@ -40,7 +40,7 @@ const OPEN_FORM_PERMISSION_MAP = Object.freeze({
 
 const PROTECTED_PAGES = new Set(['home', 'plans', 'pulse', 'lost-found', 'events', 'offers', 'account']);
 const LOGIN_PAGES = new Set(['account', 'business-login', 'business-apply', 'admin-login']);
-const GATE_MESSAGE = 'Bu sayfayı görüntülemek için lütfen giriş yapın.';
+const GATE_MESSAGE = 'Bu sayfayÃ„Â± gÃƒÂ¶rÃƒÂ¼ntÃƒÂ¼lemek iÃƒÂ§in lÃƒÂ¼tfen giriÃ…Å¸ yapÃ„Â±n.';
 
 function pageFromHash(hash) {
   const page = hash.slice(1);
@@ -95,10 +95,10 @@ async function bootstrap() {
   function clearPrivateData(actor = createGuestActor()) {
     store.closeForms();
     store.patch({
-      actor,
+      actor, loadWarning: '',
       plans: [], pulse: [], lostItems: [], events: [], offers: [], businesses: [],
       studentExtraPermissions: [], openParticipants: {}, planSearch: '', planSearchOpen: false,
-      planFilter: 'Tümü'
+      planFilter: 'TÃƒÂ¼mÃƒÂ¼'
     });
   }
 
@@ -126,7 +126,7 @@ async function bootstrap() {
       if (window.location.hash !== hash) {
         window.history.replaceState(null, '', window.location.pathname + window.location.search + hash);
       }
-      viewRouter.render(state, message);
+      viewRouter.render(state, message || state.loadWarning);
     }
   };
 
@@ -141,7 +141,7 @@ async function bootstrap() {
     }
 
     if (store.getState().actor?.id !== actor.id) clearPrivateData(actor);
-    const [plans, pulse, lostItems, events, offers, businesses, studentExtraPermissions] = await Promise.all([
+    const results = await Promise.allSettled([
       services.plans.pruneExpired(),
       services.pulse.list(),
       services.lostFound.list(),
@@ -154,12 +154,27 @@ async function bootstrap() {
     ]);
 
     if (version !== syncVersion) return store.getState();
+    const fields = ['plans', 'pulse', 'lostItems', 'events', 'offers', 'businesses', 'studentExtraPermissions'];
+    const labels = ['Planlar', 'Nabız', 'Kayıp Eşya', 'Etkinlikler', 'Kampanyalar', 'İşletmeler', 'Yetkiler'];
+    const failed = [];
+    const data = {};
+    results.forEach((result, index) => {
+      if (result.status === 'fulfilled') data[fields[index]] = result.value;
+      else {
+        const reason = String(result.reason?.message || '');
+        const detail = /schema cache|does not exist/i.test(reason) ? 'tablo veya sütun bulunamadı'
+          : /permission denied|row-level security/i.test(reason) ? 'erişim izni yok'
+          : /fetch|network/i.test(reason) ? 'bağlantı hatası' : 'sorgu hatası';
+        failed.push(`${labels[index]} (${detail})`);
+      }
+    });
     const state = store.patch({
-      actor, plans, pulse, lostItems, events, offers, businesses, studentExtraPermissions
+      actor, ...data,
+      loadWarning: failed.length ? `Yüklenemeyen bölümler: ${failed.join(', ')}. Sayfayı yenileyip tekrar dene.` : ''
     });
 
-    if (state.actor?.role !== ROLES.STUDENT && state.planFilter === 'Katıldıklarım') {
-      store.patch({ planFilter: 'Tümü' });
+    if (state.actor?.role !== ROLES.STUDENT && state.planFilter === 'KatÃ„Â±ldÃ„Â±klarÃ„Â±m') {
+      store.patch({ planFilter: 'TÃƒÂ¼mÃƒÂ¼' });
     }
     return store.getState();
   }
@@ -180,7 +195,7 @@ async function bootstrap() {
     } catch (error) {
       const msg = error instanceof Error && error.message
         ? error.message
-        : 'İşlem sırasında beklenmeyen bir hata oluştu.';
+        : 'Ã„Â°Ã…Å¸lem sÃ„Â±rasÃ„Â±nda beklenmeyen bir hata oluÃ…Å¸tu.';
       const fieldName = error && typeof error === 'object' && 'field' in error ? error.field : null;
       if (formEl) {
         router.showFormError(formEl, msg, fieldName);
@@ -398,7 +413,7 @@ async function bootstrap() {
 
       if (actionName === 'delete-lost-found') {
         await services.lostFound.remove(targetId, state.actor);
-        await refreshAndRender('İlan silindi.');
+        await refreshAndRender('Ã„Â°lan silindi.');
         return;
       }
 
@@ -476,7 +491,7 @@ async function bootstrap() {
       const requiredKeys = Object.keys(data).filter((key) => key !== 'description' && !(type === 'pulse' && key === 'note'));
       const missingKey = requiredKeys.find((key) => !data[key]);
       if (missingKey) {
-        router.showFormError(formEl, 'Zorunlu alanları doldur.', missingKey);
+        router.showFormError(formEl, 'Zorunlu alanlarÃ„Â± doldur.', missingKey);
         return;
       }
 
@@ -484,20 +499,20 @@ async function bootstrap() {
         if (state.editingPlanId) {
           await services.plans.update(state.editingPlanId, data, state.actor);
           store.closeForms();
-          await refreshAndRender('Plan güncellendi.');
+          await refreshAndRender('Plan gÃƒÂ¼ncellendi.');
         } else {
           await services.plans.create(data, state.actor);
           store.closeForms();
-          await refreshAndRender('Paylaşıldı.');
+          await refreshAndRender('PaylaÃ…Å¸Ã„Â±ldÃ„Â±.');
         }
         return;
       }
 
       if (type === 'pulse') {
         await services.pulse.create(data, state.actor);
-        patchPulseUi({ formNote: '', filter: 'Tümü', query: '' });
+        patchPulseUi({ formNote: '', filter: 'TÃƒÂ¼mÃƒÂ¼', query: '' });
         store.closeForms();
-        await refreshAndRender('Paylaşıldı.');
+        await refreshAndRender('PaylaÃ…Å¸Ã„Â±ldÃ„Â±.');
         return;
       }
 
@@ -505,14 +520,14 @@ async function bootstrap() {
         await services.lostFound.create(data, state.actor);
         store.closeForms();
         store.patch({ lostFoundFilter: data.kind });
-        await refreshAndRender('Paylaşıldı.');
+        await refreshAndRender('PaylaÃ…Å¸Ã„Â±ldÃ„Â±.');
         return;
       }
 
       if (type === 'event') {
         await services.events.createClubEvent(data, state.actor);
         store.closeForms();
-        await refreshAndRender('Paylaşıldı.');
+        await refreshAndRender('PaylaÃ…Å¸Ã„Â±ldÃ„Â±.');
         return;
       }
 
@@ -520,11 +535,11 @@ async function bootstrap() {
         if (state.editingOfferId) {
           await services.offers.update(state.editingOfferId, data, state.actor);
           store.closeForms();
-          await refreshAndRender('Paylaşıldı.');
+          await refreshAndRender('PaylaÃ…Å¸Ã„Â±ldÃ„Â±.');
         } else {
           await services.offers.create(data, state.actor);
           store.closeForms();
-          await refreshAndRender('Paylaşıldı.');
+          await refreshAndRender('PaylaÃ…Å¸Ã„Â±ldÃ„Â±.');
         }
       }
     }, { triggerEl: submitBtn, formEl });
@@ -537,18 +552,28 @@ async function bootstrap() {
     const redirect = adapter.consumeOAuthRedirectResult?.(redirectLocation, window.history);
     redirectMessage = redirect?.message || '';
     const initialHash = window.location.hash;
-    await syncAllData();
-    const state = store.getState();
-    if (isAuthenticated(state.actor)) {
+    const actor = await services.auth.getCurrentUser();
+    if (isAuthenticated(actor)) {
+      clearPrivateData(actor);
       store.patch({ page: initialHash === '#login' ? 'home' : pageFromHash(initialHash) });
     } else if (!redirectMessage && initialHash && initialHash !== '#login') {
       redirectMessage = GATE_MESSAGE;
+    }
+    if (isAuthenticated(actor)) {
+      try {
+        await syncAllData();
+      } catch (error) {
+        const resource = error?.message?.match(/^Veriler yÃ¼klenemedi \(([a-z-]+)\)/)?.[1];
+        redirectMessage = resource
+          ? `Oturum aÃ§Ä±ldÄ± ancak ${resource} verileri yÃ¼klenemedi. SayfayÄ± yenileyip tekrar dene.`
+          : 'Oturum aÃ§Ä±ldÄ± ancak kampÃ¼s verileri yÃ¼klenemedi. SayfayÄ± yenileyip tekrar dene.';
+      }
     }
     router.render(store.getState(), redirectMessage);
   } catch {
     clearPrivateData();
     store.patch({ page: 'account' });
-    router.render(store.getState(), redirectMessage || 'Veriler yüklenirken bir sorun oluştu.');
+    router.render(store.getState(), redirectMessage || 'Veriler yÃƒÂ¼klenirken bir sorun oluÃ…Å¸tu.');
   }
 
   window.addEventListener('hashchange', () => {
@@ -580,7 +605,7 @@ async function bootstrap() {
       try {
         await refreshAndRender();
       } catch {
-        router.render(store.getState(), 'Veriler yüklenirken bir sorun oluştu.');
+        router.render(store.getState(), 'Veriler yÃƒÂ¼klenirken bir sorun oluÃ…Å¸tu.');
       }
     }, 0);
   });
