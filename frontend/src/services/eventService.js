@@ -8,6 +8,10 @@ export function createEventService(adapter) {
       return items.map((item, idx) => ({
         ...item,
         id: item.id ? String(item.id) : `event_${idx}`,
+        schedule: String(item.schedule || ''),
+        participantCount: Number.isFinite(Number(item.participantCount))
+          ? Math.max(0, Number(item.participantCount))
+          : 0,
         joined: Boolean(item.joined),
         featured: Boolean(item.featured)
       }));
@@ -19,6 +23,7 @@ export function createEventService(adapter) {
       }
       const title = String(input?.title || '').trim();
       const detail = String(input?.detail || '').trim();
+      const schedule = String(input?.schedule || '').trim().slice(0, 60);
       if (!title) throw createValidationError('Zorunlu alanları doldur.', 'title');
       if (!detail) throw createValidationError('Zorunlu alanları doldur.', 'detail');
 
@@ -27,9 +32,10 @@ export function createEventService(adapter) {
         creatorId: actor.id,
         clubId: actor.clubIds?.[0] || 'club_photography',
         club: 'Fotoğrafçılık Kulübü',
-        schedule: '',
+        schedule,
         title: title.slice(0, 60),
         detail: detail.slice(0, 80),
+        participantCount: 0,
         joined: false,
         featured: false
       });
