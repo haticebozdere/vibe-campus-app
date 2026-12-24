@@ -9,12 +9,13 @@ ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.plans (id, creator_id, creator, category, title, date, time, place, description, participants, count, minimum, updated)
 VALUES
-  ('plan_volleyball', NULL, 'Emirhan K.', 'Spor', 'Bahçede voleybol', to_char(current_date + 2, 'YYYY-MM-DD'), '16:00', 'Kampüs Spor Sahası', 'Top ve file bizde, eğlencesine oynuyoruz. Seviye fark etmez.', ARRAY['Emirhan K.', 'Zeynep A.', 'Mert T.', 'Selin Y.', 'Burak D.'], 5, 6, false),
-  ('plan_okey', NULL, 'Berkay T.', 'Sosyal', 'Akşama okey', to_char(current_date + 1, 'YYYY-MM-DD'), '21:00', 'Kampüs Karşısı Kafe', '4. ve 3. aranıyor, çaylar ortadan. Gelmek isteyen katılsın.', ARRAY['Berkay T.', 'Ece K.'], 2, 4, false),
-  ('plan_goalkeeper', NULL, 'Kaan B.', 'Spor', 'Acil halı saha kalecisi aranıyor', to_char(current_date + 1, 'YYYY-MM-DD'), '22:30', 'Merkez Halı Saha', 'Son dakika kalecimiz gelemiyor. Eldiven mevcut, saha ücreti bizden.', ARRAY[]::text[], 0, 1, false),
-  ('plan_algorithm', NULL, 'Elif S.', 'Ders', 'Final öncesi algoritma çalışması', to_char(current_date + 2, 'YYYY-MM-DD'), '14:00', 'Merkez Kütüphane 2. Kat', 'Veri yapıları ve sıralama algoritmaları üzerinden soru çözeceğiz.', ARRAY['Elif S.', 'Caner M.', 'Ece Ö.', 'Arda K.'], 4, 4, false),
-  ('plan_akyaka', NULL, 'Melis G.', 'Sosyal', 'Akyaka sabah kahvesi', to_char(current_date + 3, 'YYYY-MM-DD'), '10:00', 'Kampüs Ana Giriş', 'Sabah otobüsüyle geçip sahilde kahve içeceğiz.', ARRAY['Melis G.', 'Ceren K.'], 2, 5, false)
-ON CONFLICT (id) DO NOTHING;
+  ('plan_volleyball', NULL, 'Emirhan K.', 'Spor', 'Bahçede voleybol', to_char(current_date + 22, 'YYYY-MM-DD'), '16:00', 'Kampüs Spor Sahası', 'Top ve file bizde, eğlencesine oynuyoruz. Seviye fark etmez.', ARRAY['Emirhan K.', 'Zeynep A.', 'Mert T.', 'Selin Y.', 'Burak D.'], 5, 6, false),
+  ('plan_okey', NULL, 'Berkay T.', 'Sosyal', 'Akşama okey', to_char(current_date + 21, 'YYYY-MM-DD'), '21:00', 'Kampüs Karşısı Kafe', '4. ve 3. aranıyor, çaylar ortadan. Gelmek isteyen katılsın.', ARRAY['Berkay T.', 'Ece K.'], 2, 4, false),
+  ('plan_goalkeeper', NULL, 'Kaan B.', 'Spor', 'Acil halı saha kalecisi aranıyor', to_char(current_date + 21, 'YYYY-MM-DD'), '22:30', 'Merkez Halı Saha', 'Son dakika kalecimiz gelemiyor. Eldiven mevcut, saha ücreti bizden.', ARRAY[]::text[], 0, 1, false),
+  ('plan_algorithm', NULL, 'Elif S.', 'Ders', 'Final öncesi algoritma çalışması', to_char(current_date + 22, 'YYYY-MM-DD'), '14:00', 'Merkez Kütüphane 2. Kat', 'Veri yapıları ve sıralama algoritmaları üzerinden soru çözeceğiz.', ARRAY['Elif S.', 'Caner M.', 'Ece Ö.', 'Arda K.'], 4, 4, false),
+  ('plan_akyaka', NULL, 'Melis G.', 'Sosyal', 'Akyaka sabah kahvesi', to_char(current_date + 24, 'YYYY-MM-DD'), '10:00', 'Kampüs Ana Giriş', 'Sabah otobüsüyle geçip sahilde kahve içeceğiz.', ARRAY['Melis G.', 'Ceren K.'], 2, 5, false)
+ON CONFLICT (id) DO UPDATE
+  SET date = EXCLUDED.date;
 
 INSERT INTO public.pulse_posts (id, creator_id, place, note, votes)
 VALUES
