@@ -83,13 +83,25 @@ export function createVibeSupabaseClient({ env = readDefaultEnv(), url, anonKey,
 }
 ```
 
-### 4.2 Account Chooser, Redirect Handling & URL Hygiene (`frontend/src/adapters/supabaseAdapter.js`)
+### 4.2 Account Chooser, Redirect Handling & Token Verification (`frontend/src/adapters/supabaseAdapter.js`)
+- **Minimal OAuth scopes:** Only `openid email profile` are requested from Google (name and email).
+- **Exact registered redirect URIs:** Production HTTPS (`https://vibe-campus-app.vercel.app`) and local development (`http://localhost:5173`).
 - `signInWithGoogle()` passes `queryParams: { prompt: 'select_account' }` so returning or shared-computer users explicitly pick their Google account (supports T3 cancel and T5 multi-user isolation).
 - `consumeOAuthRedirectResult()` handles OAuth callback or `?error=access_denied` cancellation cleanly and strips query/hash parameters immediately via `window.history.replaceState`.
-- Token exchange and JWT verification are performed **server-side by Supabase Auth**.
+- Token exchange and JWT verification (**signature, issuer, audience, and expiry**) are performed **server-side by Supabase Auth**; tokens and secrets are never written to application logs.
+
+```javascript
+const { data, error } = await supabase.auth.signInWithOAuth({
+  provider: 'google',
+  options: {
+    redirectTo: redirectTo || defaultRedirect,
+    queryParams: { prompt: 'select_account' }
+  }
+});
+```
 
 ### 4.3 Immutable Account Mapping (`database/schema.sql`)
-Each federated identity is anchored to `auth.users.id` (an immutable UUID). On first sign-in, the `on_auth_user_created` database trigger provisions a matching `public.profiles` row; subsequent sign-ins resolve the same UUID without creating duplicate accounts.
+Each federated identity is anchored to Google's immutable unique user ID (`sub` claim in `auth.identities`), mapped 1-to-1 to an immutable `auth.users.id` UUID — **never** by display name or email. On first sign-in, the `on_auth_user_created` database trigger provisions a matching `public.profiles` row; subsequent sign-ins resolve the same UUID without creating duplicate accounts.
 
 ```sql
 CREATE TABLE IF NOT EXISTS public.profiles (
@@ -102,6 +114,11 @@ CREATE TABLE IF NOT EXISTS public.profiles (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+
+CREATE TRIGGER on_auth_user_created
+  AFTER INSERT ON auth.users
+  FOR EACH ROW
+  EXECUTE FUNCTION public.handle_new_user();
 ```
 
 ### 4.4 Per-User Data Isolation with RLS (`database/schema.sql`)
@@ -153,6 +170,11 @@ All sensitive credentials live exclusively in server-side configuration:
 ## 6. Code & Evidence Links
 
 - **GitHub Repository:** https://github.com/haticebozdere/vibe-campus-website
-- **Calendar & HW 05 Report Branch:** `feat/calendar-ics-and-hw05-report`
-- **Pull Request:** https://github.com/haticebozdere/vibe-campus-website/pull/8 (initial commit `32ffa7f`)
-- **Demo Video (2–4 min, 720p):** `DART_HW05_Demo.mp4` *(to be submitted alongside PDF on DYS)*
+- **Federated Sign-In Commits (on `main`):**
+  - Supabase PostgreSQL schema, RLS & PKCE adapter (`4cd4007`): https://github.com/haticebozdere/vibe-campus-website/commit/4cd400705dd694c786939a7278ccdd2d9c63c985
+  - Google OAuth UI, URL cleanup & `#hash` Auth Gate (`996bd78`): https://github.com/haticebozdere/vibe-campus-website/commit/996bd78465670074f701babc442eca059c822d74
+  - Google session error resilience (`d664454`): https://github.com/haticebozdere/vibe-campus-website/commit/d664454fdc525c10ca7f4529b19b579d2f2ddcd0
+  - RLS/GRANT hardening & R5 personal data card (`43c9e6f`): https://github.com/haticebozdere/vibe-campus-website/commit/43c9e6f66fbad2191f69b7caee03bda551c93fdc
+- **HW 05 Report & Events Export PR:** https://github.com/haticebozdere/vibe-campus-website/pull/8 (`feat/calendar-ics-and-hw05-report`)
+- **Demo Video (DYS Submission):** `DART_HW05_Demo.mp4` — 2–4 min, 720p single MP4; starts with team & product name (`Team DART` / `VIBE`), demonstrates T1–T5 in order, zero secrets/tokens/passwords on screen.
+- **Submission Rule:** Submitted via DYS by the team's main contact only (1 PDF + 1 MP4) before **Friday, December 25, 2026 · 11:59 PM**.
